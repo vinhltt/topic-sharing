@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code Foundations + Workflow · Session 1+2/3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-body: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'Fira Code', 'SF Mono', monospace;
+    --bg: #0d1421;
+    --surface: #111d2e;
+    --surface2: #162438;
+    --surface-elevated: #1a2c44;
+    --border: rgba(100, 160, 220, 0.12);
+    --border-bright: rgba(100, 160, 220, 0.22);
+    --text: #c8d8e8;
+    --text-dim: #607080;
+    --accent: #4a90d9;
+    --accent-dim: rgba(74, 144, 217, 0.1);
+    --accent2: #d4a73a;
+    --code-bg: #060b14;
+    --code-text: #c8d8e8;
+    --green: #34d399;
+    --red: #f87171;
+    --amber: #fbbf24;
+  }
+  [data-theme="light"] {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #e8eef4;
+    --surface-elevated: #fafcfe;
+    --border: rgba(30, 60, 100, 0.1);
+    --border-bright: rgba(30, 60, 100, 0.2);
+    --text: #1a2a3a;
+    --text-dim: #5a7090;
+    --accent: #1a5fa8;
+    --accent-dim: rgba(26, 95, 168, 0.08);
+    --accent2: #b8860b;
+    --code-bg: #1a2332;
+    --code-text: #c8d8e8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    background-image: radial-gradient(circle, var(--border) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: var(--text);
+    line-height: 1.5;
+    overflow: hidden;
+  }
+  .theme-toggle {
+    position: fixed; top: 16px; right: 60px; z-index: 300;
+    width: 36px; height: 36px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-dim); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; transition: background 0.15s, color 0.15s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .theme-toggle:hover { background: var(--surface2); color: var(--text); }
+  .deck { height: 100dvh; overflow-y: auto; scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+  .slide {
+    height: 100dvh; scroll-snap-align: start; overflow: hidden;
+    position: relative; display: flex; flex-direction: column;
+    justify-content: center;
+    padding: clamp(40px, 6vh, 80px) clamp(40px, 8vw, 120px);
+    isolation: isolate;
+    opacity: 0; transform: translateY(40px) scale(0.98);
+    transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .slide.visible { opacity: 1; transform: none; }
+  .slide .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.5s cubic-bezier(0.16,1,0.3,1), transform 0.5s cubic-bezier(0.16,1,0.3,1); }
+  .slide.visible .reveal { opacity: 1; transform: none; }
+  .slide.visible .reveal:nth-child(1) { transition-delay: 0.1s; }
+  .slide.visible .reveal:nth-child(2) { transition-delay: 0.2s; }
+  .slide.visible .reveal:nth-child(3) { transition-delay: 0.3s; }
+  .slide.visible .reveal:nth-child(4) { transition-delay: 0.4s; }
+  .slide.visible .reveal:nth-child(5) { transition-delay: 0.5s; }
+  .slide.visible .reveal:nth-child(6) { transition-delay: 0.6s; }
+  @media (prefers-reduced-motion: reduce) {
+    .slide, .slide .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  }
+
+  /* Typography */
+  .slide__display { font-size: clamp(48px, 9vw, 110px); font-weight: 800; letter-spacing: -3px; line-height: 0.95; text-wrap: balance; color: var(--text); }
+  .slide__heading { font-size: clamp(28px, 4.2vw, 46px); font-weight: 700; letter-spacing: -1px; line-height: 1.1; text-wrap: balance; color: var(--text); margin-bottom: clamp(16px, 2vh, 24px); }
+  .slide__subtitle { font-family: var(--font-mono); font-size: clamp(14px, 1.6vw, 18px); color: var(--text-dim); letter-spacing: 0.5px; }
+  .slide__label { font-family: var(--font-mono); font-size: clamp(10px, 1.1vw, 13px); font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); margin-bottom: 12px; }
+  .slide__body { font-size: clamp(15px, 1.7vw, 20px); line-height: 1.6; text-wrap: pretty; color: var(--text-dim); }
+  .slide__body strong { color: var(--text); font-weight: 600; }
+
+  /* Title */
+  .slide--title { justify-content: center; align-items: flex-start; text-align: left; }
+  .slide--title::before {
+    content: ''; position: absolute; top: 0; right: 0; width: 50%; height: 100%;
+    background: radial-gradient(ellipse at top right, var(--accent-dim) 0%, transparent 60%);
+    pointer-events: none; z-index: -1;
+  }
+  .slide--title .slide__meta { font-family: var(--font-mono); font-size: 14px; color: var(--text-dim); margin-bottom: 24px; letter-spacing: 1px; }
+  .slide--title .slide__display { margin-bottom: 24px; }
+  .slide--title .slide__lead { font-size: clamp(18px, 2.2vw, 24px); color: var(--text-dim); max-width: 60ch; }
+  .slide--title .slide__time { font-family: var(--font-mono); font-size: 13px; color: var(--accent); margin-top: 32px; letter-spacing: 1px; }
+
+  /* Divider */
+  .slide--divider { justify-content: center; align-items: center; text-align: center; }
+  .slide--divider .slide__number { display: none; }
+  .slide--divider .slide__heading { font-size: clamp(36px, 6vw, 64px); }
+
+  /* Content */
+  .slide--content .slide__inner { display: grid; grid-template-columns: 1fr; gap: clamp(20px, 3vh, 32px); max-width: 1400px; }
+  .slide--content.slide--split-right .slide__inner { grid-template-columns: 3fr 2fr; align-items: start; gap: clamp(32px, 5vw, 64px); }
+  .slide--content ul.slide__bullets { list-style: none; padding: 0; }
+  .slide--content ul.slide__bullets li { padding: 10px 0 10px 24px; position: relative; font-size: clamp(15px, 1.7vw, 19px); line-height: 1.55; color: var(--text-dim); }
+  .slide--content ul.slide__bullets li::before { content: ''; position: absolute; left: 0; top: 18px; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+  .slide--content ul.slide__bullets li strong { color: var(--text); }
+
+  /* Two-column layout */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+  .two-col__panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: clamp(16px, 2vh, 24px) clamp(16px, 2vw, 28px); }
+  .two-col__panel h3 { font-size: clamp(16px, 1.8vw, 22px); font-weight: 700; color: var(--text); margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+  .two-col__panel--neg h3::before { content: '✕'; color: var(--red); font-weight: 700; }
+  .two-col__panel--pos h3::before { content: '✓'; color: var(--green); font-weight: 700; }
+  .two-col__panel ul { list-style: none; padding: 0; }
+  .two-col__panel li { font-size: clamp(13px, 1.4vw, 16px); padding: 6px 0 6px 18px; position: relative; color: var(--text-dim); line-height: 1.5; }
+  .two-col__panel li::before { content: '·'; position: absolute; left: 0; top: 4px; color: var(--accent); font-weight: 700; }
+
+  /* Tables */
+  .data-table { width: 100%; border-collapse: collapse; font-size: clamp(13px, 1.4vw, 16px); }
+  .data-table th, .data-table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .data-table th { font-family: var(--font-mono); font-size: clamp(10px, 1.1vw, 12px); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); }
+  .data-table td { color: var(--text-dim); line-height: 1.5; }
+  .data-table td strong { color: var(--text); }
+  .data-table td code { font-family: var(--font-mono); font-size: 0.92em; color: var(--accent2); background: var(--accent-dim); padding: 1px 5px; border-radius: 3px; }
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: clamp(8px, 1.5vh, 16px) clamp(8px, 1vw, 16px); overflow: auto; max-height: 75vh; }
+
+  /* Code */
+  .code-block { background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: clamp(36px, 5vh, 48px) clamp(16px, 2vw, 28px) clamp(16px, 2vh, 24px); position: relative; font-family: var(--font-mono); font-size: clamp(12px, 1.3vw, 15px); line-height: 1.6; color: var(--code-text); overflow-x: auto; max-width: 100%; white-space: pre; }
+  .code-block__filename { position: absolute; top: 10px; left: 14px; font-family: var(--font-mono); font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: 4px; background: var(--accent); color: var(--bg); letter-spacing: 1px; }
+  .code-block code { color: inherit; }
+  .code-block .kw { color: var(--accent); }
+  .code-block .str { color: var(--green); }
+  .code-block .com { color: var(--text-dim); font-style: italic; }
+  .code-block .nm { color: var(--accent2); }
+
+  /* Mermaid */
+  .mermaid-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: clamp(16px, 2vh, 24px); overflow: auto; max-width: 100%; }
+  .mermaid svg { width: 100% !important; height: auto !important; max-width: 100% !important; }
+  .mermaid .nodeLabel { color: var(--text) !important; font-family: var(--font-body) !important; font-size: 14px !important; }
+  .mermaid .edgeLabel { color: var(--text-dim) !important; background-color: var(--bg) !important; font-family: var(--font-mono) !important; font-size: 11px !important; }
+  .mermaid .edgeLabel rect { fill: var(--bg) !important; }
+  .mermaid .cluster rect { rx: 8 !important; ry: 8 !important; }
+
+  /* Block cards (used for features) */
+  .block-grid { display: grid; grid-template-columns: 1fr; gap: clamp(8px, 1vh, 14px); }
+  .block-row { display: grid; grid-template-columns: clamp(120px, 20%, 180px) 1fr; gap: clamp(12px, 2vw, 24px); align-items: start; padding: clamp(8px, 1vh, 14px) 0; border-bottom: 1px solid var(--border); }
+  .block-row:last-child { border-bottom: none; }
+  .block-row__key { font-family: var(--font-mono); font-size: clamp(11px, 1.2vw, 14px); font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; padding-top: 4px; }
+  .block-row__val { font-size: clamp(13px, 1.5vw, 17px); color: var(--text-dim); line-height: 1.55; }
+  .block-row__val strong { color: var(--text); }
+  .block-row__val code { font-family: var(--font-mono); font-size: 0.92em; color: var(--accent2); background: var(--accent-dim); padding: 1px 5px; border-radius: 3px; }
+
+  /* Callout */
+  .callout { background: var(--surface2); border-left: 3px solid var(--accent2); border-radius: 6px; padding: clamp(12px, 1.5vh, 18px) clamp(14px, 1.8vw, 22px); font-size: clamp(13px, 1.4vw, 16px); color: var(--text-dim); line-height: 1.55; margin-top: 12px; }
+  .callout strong { color: var(--text); }
+
+  /* Pipeline */
+  .pipeline { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; margin-top: 16px; }
+  .pipeline__step { flex: 1; min-width: 200px; background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 8px; padding: 14px 16px; }
+  .pipeline__step .num { font-family: var(--font-mono); font-size: 11px; color: var(--accent); font-weight: 600; letter-spacing: 1px; }
+  .pipeline__step .name { font-size: 16px; font-weight: 700; color: var(--text); margin: 4px 0 6px; }
+  .pipeline__step .desc { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+
+  /* Nav chrome */
+  .deck-progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); z-index: 100; transition: width 0.3s ease; pointer-events: none; }
+  .deck-dots { position: fixed; right: clamp(12px, 2vw, 24px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 3px; z-index: 100; max-height: 92vh; align-items: stretch; }
+  .deck-dot { min-width: 28px; height: 16px; border-radius: 4px; background: transparent; color: var(--text-dim); opacity: 0.55; border: none; padding: 0 6px; cursor: pointer; font-family: var(--font-mono); font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; transition: all 0.15s ease; flex-shrink: 0; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+  .deck-dot:hover { opacity: 1; color: var(--text); background: var(--surface); }
+  .deck-dot.active { height: 22px; min-width: 36px; border-radius: 11px; padding: 0 10px; background: var(--accent); color: var(--bg); font-size: 12px; opacity: 1; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+  .deck-counter { position: fixed; bottom: clamp(16px, 2.5vh, 28px); right: clamp(16px, 2.5vw, 28px); font-family: var(--font-mono); font-size: clamp(18px, 1.8vw, 22px); font-weight: 700; color: var(--text); background: var(--surface); border: 1px solid var(--border-bright); border-radius: 8px; padding: 6px 14px; z-index: 100; font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgba(0,0,0,0.12); letter-spacing: 0.5px; }
+  .deck-counter .deck-counter__current { color: var(--accent); }
+  .deck-hints { position: fixed; bottom: clamp(12px, 2vh, 24px); left: 50%; transform: translateX(-50%); font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); opacity: 0.6; z-index: 100; transition: opacity 0.5s ease; white-space: nowrap; }
+  .deck-hints.faded { opacity: 0; pointer-events: none; }
+
+  @media (max-width: 900px) {
+    .slide--content.slide--split-right .slide__inner { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  /* From S2 — Workflow case study slide types */
+  .recap-chip { display: inline-block; font-family: var(--font-mono); font-size: 11px; color: var(--accent); background: var(--accent-dim); padding: 4px 10px; border-radius: 12px; letter-spacing: 1px; margin-top: 16px; }
+  .story-grid { display: grid; grid-template-columns: 1fr; gap: clamp(12px, 2vh, 18px); }
+  .story-phase { background: var(--surface); border-left: 3px solid var(--accent); border-radius: 6px; padding: clamp(14px, 2vh, 20px) clamp(16px, 2vw, 24px); }
+  .story-phase__num { font-family: var(--font-mono); font-size: 11px; color: var(--accent); font-weight: 600; letter-spacing: 1.5px; }
+  .story-phase__title { font-family: var(--font-body); font-size: clamp(20px, 2.4vw, 28px); color: var(--text); font-weight: 700; margin: 4px 0 8px; }
+  .story-phase__body { font-size: clamp(13px, 1.4vw, 15px); color: var(--text-dim); line-height: 1.55; }
+  .story-phase__body code { font-family: var(--font-mono); color: var(--accent2); background: var(--accent-dim); padding: 1px 5px; border-radius: 3px; font-size: 0.92em; }
+  .segment { display: grid; grid-template-columns: clamp(60px, 8%, 100px) 1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+  .segment__num { font-family: var(--font-body); font-size: clamp(64px, 10vw, 120px); font-weight: 800; color: var(--accent); line-height: 0.85; opacity: 0.7; font-variant-numeric: tabular-nums; }
+  .segment__body h3 { font-size: clamp(24px, 3vw, 36px); font-weight: 700; color: var(--text); margin-bottom: 12px; }
+  .segment__body .meta { font-family: var(--font-mono); font-size: 11px; color: var(--accent); letter-spacing: 1.5px; margin-bottom: 16px; }
+  .segment__body .desc { font-size: clamp(14px, 1.6vw, 17px); color: var(--text-dim); line-height: 1.6; }
+  .segment__body .desc strong { color: var(--text); }
+  .segment__body .video-stub { background: var(--surface); border: 1px dashed var(--border-bright); border-radius: 6px; padding: 14px 18px; margin-bottom: 16px; font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); }
+  .segment__body video { width: 100%; max-width: 720px; border-radius: 8px; border: 1px solid var(--border); background: var(--code-bg); margin-bottom: 16px; }
+  .discuss { display: grid; grid-template-columns: 1fr; gap: 8px; counter-reset: prompts; }
+  .discuss__item { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 18px; font-size: clamp(14px, 1.6vw, 17px); color: var(--text); display: grid; grid-template-columns: 28px 1fr; align-items: baseline; gap: 8px; }
+  .discuss__item::before { counter-increment: prompts; content: counter(prompts); font-family: var(--font-mono); font-size: 18px; color: var(--accent); font-weight: 700; }
+  @media (max-width: 900px) {
+    .segment { grid-template-columns: 1fr; }
+    .segment__num { font-size: 56px; }
+  }
+
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeToggle" title="Toggle theme" aria-label="Toggle theme"></button>
+
+<div class="deck">
+
+<!-- 1. Title -->
+<section class="slide slide--title">
+  <p class="slide__meta reveal">SESSION 1+2 / 3 · CLAUDE CODE SHARING SERIES</p>
+  <h1 class="slide__display reveal">Claude Code<br>Foundations + Workflow</h1>
+  <p class="slide__lead reveal" style="margin-bottom:18px"><strong style="color:var(--text)">Bối cảnh:</strong> công ty đang thúc đẩy <strong style="color:var(--accent)">ứng dụng AI trong lập trình</strong>. Buổi này focus <strong style="color:var(--accent)">nền tảng 9 features of Claude Code</strong> (Skill · Command · MCP · Hook · Plugin…) — hiểu đúng từng feature để xây <strong>workflow chuẩn</strong> cho <strong>cá nhân HOẶC team</strong>.</p>
+  <p class="slide__lead reveal" style="font-size:clamp(15px,1.8vw,20px);color:var(--text-dim)">9 features · 6 cặp dễ nhầm · <code style="font-family:var(--font-mono);color:var(--accent2);background:var(--accent-dim);padding:2px 6px;border-radius:4px">agent-plugins</code> → Pavkit workflow</p>
+  <p class="slide__time reveal">~50 PHÚT PRESENT (B1 ~25' + B2 ~25') · 35 PHÚT THẢO LUẬN</p>
+</section>
+
+<!-- 2. Vấn đề thực tế (Hook + framing) -->
+<section class="slide slide--content slide--split-right">
+  <div class="slide__inner">
+    <div>
+      <p class="slide__label reveal">VẤN ĐỀ THỰC TẾ</p>
+      <h2 class="slide__heading reveal">Dùng features không đúng vai trò — workflow <span style="color:var(--accent)">không tái dùng được</span></h2>
+      <p class="slide__body reveal">Compound effect đến từ <strong>dùng đúng từng feature + lắp thành workflow chuẩn</strong> — áp dụng cho cả cá nhân (knowledge persist cross-session) và team (shareable qua plugin/marketplace).</p>
+    </div>
+    <div class="reveal">
+      <div class="two-col" style="grid-template-columns: 1fr;">
+        <div class="two-col__panel two-col__panel--neg">
+          <h3>Pain point (cả cá nhân lẫn team)</h3>
+          <ul>
+            <li>Cùng 1 bug fix lặp 2-3 lần — knowledge <strong>không lưu vào skill/rule</strong></li>
+            <li>Cài cả tá plugin/MCP nhưng <strong>không biết khi nào dùng cái nào</strong> — thiếu mental model</li>
+            <li>Mỗi project tự setup <code>CLAUDE.md</code>/rules/skills khác nhau — <strong>không có chuẩn dùng lại</strong></li>
+          </ul>
+        </div>
+        <div class="two-col__panel two-col__panel--pos">
+          <h3>Ví dụ — bug DB connection</h3>
+          <ul>
+            <li><strong>Trước:</strong> "connection pool exhausted" prod → 2 tiếng grep log, đoán mò. Lần sau gặp lại — vẫn 2 tiếng.</li>
+            <li><strong>Build skill</strong> <code>db-connection-debug</code> đúng chuẩn (description nét, root cause pattern rõ)</li>
+            <li><strong>Sau:</strong> AI tự pull skill khi gặp pattern → 5 phút có report (pool 10, idle 30s, query 45s)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Why Claude Code -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">WHY CLAUDE CODE</p>
+    <h2 class="slide__heading reveal">Không phải "AI code hộ" — là <span style="color:var(--accent)">nền tảng blocks + workflow chuẩn</span></h2>
+    <div class="two-col reveal">
+      <div class="two-col__panel two-col__panel--neg">
+        <h3>Misconception</h3>
+        <ul>
+          <li>AI sinh code → copy paste → done</li>
+          <li>Prompt hay là đủ — không cần structure</li>
+          <li>Lần nào cũng phải dạy lại</li>
+          <li>Càng dùng nhiều càng… vẫn vậy</li>
+        </ul>
+      </div>
+      <div class="two-col__panel two-col__panel--pos">
+        <h3>Reality</h3>
+        <ul>
+          <li><strong>9 features chuẩn</strong> — mỗi feature 1 vai trò (Skill · Command · MCP · Hook · Plugin…)</li>
+          <li><strong>Workflow</strong> lắp từ blocks → tái sử dụng <strong>cá nhân lẫn team</strong></li>
+          <li>AI <strong>học</strong> qua skill/rule — knowledge persist, không lặp</li>
+          <li>Càng dùng càng tốt — <strong>compound effect</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 9 Features Overview -->
+<section class="slide">
+  <p class="slide__label reveal">9 FEATURES OF CLAUDE CODE · OVERVIEW</p>
+  <h2 class="slide__heading reveal">9 features of Claude Code</h2>
+  <div class="mermaid-wrap reveal" style="flex:1; min-height:0; max-height:70vh">
+<pre class="mermaid">
+flowchart TB
+  subgraph Memory["Project (KHÔNG package vào plugin)."]
+    A[CLAUDE.md]
+    B[Rules]
+  end
+  subgraph Pluggable["Có thể đóng gói vào Plugin."]
+    C[Commands]
+    D[Skills]
+    E[MCP servers]
+    F[Subagents]
+    G[Hooks]
+  end
+  C --> H[Plugins]
+  D --> H
+  E --> H
+  F --> H
+  G --> H
+  H --> I[Marketplace]
+</pre>
+  </div>
+</section>
+
+<!-- 5. CLAUDE.md -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">FEATURE 1 / 9</p>
+    <h2 class="slide__heading reveal">CLAUDE.md — Identity + Index</h2>
+    <p class="slide__body reveal">Always-load baseline. Entry point cho mọi project.</p>
+    <div class="block-grid reveal">
+      <div class="block-row"><div class="block-row__key">What</div><div class="block-row__val">File markdown — Claude Code walk dir tree concat tất cả CLAUDE.md → load mỗi session</div></div>
+      <div class="block-row"><div class="block-row__key">Best for</div><div class="block-row__val">Build cmd, conventions, architecture, links đến rules. <strong>&lt;200 dòng</strong> (Anthropic recommend)</div></div>
+      <div class="block-row"><div class="block-row__key">Vai trò</div><div class="block-row__val">"What you'd re-explain to AI mỗi session" — universal context</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. CLAUDE.md unique features + tree -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">FEATURE 1 · ĐẶC TRƯNG</p>
+    <h2 class="slide__heading reveal">5 thứ chỉ CLAUDE.md có</h2>
+    <div class="reveal" style="display:grid;grid-template-columns:3fr 2fr;gap:clamp(20px,3vw,36px);align-items:start">
+      <div class="table-wrap" style="max-height:none">
+        <table class="data-table">
+          <thead><tr><th>Feature</th><th>Mô tả</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Global level</strong></td><td><code>~/.claude/CLAUDE.md</code> apply mọi project — preference cá nhân</td></tr>
+            <tr><td><strong>Dir-tree concat</strong></td><td>Walk từ CWD lên root, concat tất cả CLAUDE.md tìm được</td></tr>
+            <tr><td><strong>Subdir lazy-load</strong></td><td><code>./src/api/CLAUDE.md</code> trigger khi Claude vào dir đó (narrative riêng)</td></tr>
+            <tr><td><strong><code>@import</code> root</strong></td><td><code>@./.claude/rules/foo.md</code> — compose nhiều file qua entry point này</td></tr>
+            <tr><td><strong><code>.local.md</code> variant</strong></td><td><code>CLAUDE.local.md</code> (gitignored) cho personal notes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-block" style="white-space:pre;font-size:clamp(11px,1.15vw,13px);line-height:1.55">
+        <span class="code-block__filename">file tree · vị trí CLAUDE.md</span>
+<code>~/                              <span class="com"># user home</span>
+└── .claude/
+    └── <span class="kw">CLAUDE.md</span>               <span class="com"># GLOBAL · mọi project</span>
+
+projects/my-app/                <span class="com"># project root</span>
+├── <span class="kw">CLAUDE.md</span>                   <span class="com"># PROJECT · committed, share team</span>
+├── <span class="kw">CLAUDE.local.md</span>             <span class="com"># PERSONAL · gitignored</span>
+├── .claude/
+│   └── rules/
+│       └── api-conventions.md  <span class="com"># RULES · path-scoped</span>
+├── src/
+│   ├── api/
+│   │   └── <span class="kw">CLAUDE.md</span>           <span class="com"># SUBDIR · lazy-load</span>
+│   └── legacy/
+│       └── <span class="kw">CLAUDE.md</span>           <span class="com"># SUBDIR · narrative riêng</span>
+└── README.md</code>
+      </div>
+    </div>
+    <div class="callout reveal" style="margin-top:14px">Composable qua <code>@import</code>: <code>@./.claude/rules/development-rules.md</code> trong CLAUDE.md root → compose nhiều file. <strong>IMPORTANT:</strong> emphasis marker tăng compliance rate (Anthropic confirmed).</div>
+  </div>
+</section>
+
+<!-- 7b. CLAUDE.md best practices -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">FEATURE 1 · BEST PRACTICES</p>
+    <h2 class="slide__heading reveal">Hướng dẫn viết CLAUDE.md tốt</h2>
+    <div class="reveal" style="display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3vw,32px);align-items:start">
+      <div class="two-col__panel" style="border-left:3px solid var(--accent2);background:var(--surface)">
+        <h3 style="font-family:var(--font-mono);font-size:13px;color:var(--accent2);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">Anthropic Official</h3>
+        <ul style="list-style:none;padding:0">
+          <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:14px;line-height:1.55"><span style="position:absolute;left:0;top:6px;color:var(--accent2)">●</span><strong>Bootstrap qua <code>/init</code></strong> — tự sinh từ project structure, refine sau</li>
+          <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:14px;line-height:1.55"><span style="position:absolute;left:0;top:6px;color:var(--accent2)">●</span><strong>&lt;200 dòng recommended</strong> — bloat = AI ignore (advisory)</li>
+          <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:14px;line-height:1.55"><span style="position:absolute;left:0;top:6px;color:var(--accent2)">●</span>Emphasis: <code>IMPORTANT:</code>, <code>YOU MUST</code> — improves compliance rate</li>
+          <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:14px;line-height:1.55"><span style="position:absolute;left:0;top:6px;color:var(--accent2)">●</span><strong>Không có format bắt buộc</strong> — short + human-readable</li>
+          <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:14px;line-height:1.55"><span style="position:absolute;left:0;top:6px;color:var(--accent2)">●</span>"Advisory" nature — AI có thể ignore nếu file quá dài</li>
+        </ul>
+      </div>
+      <div class="two-col__panel" style="border-left:3px solid var(--accent2);background:var(--surface)">
+        <h3 style="font-family:var(--font-mono);font-size:13px;color:var(--amber);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px">Community Tips</h3>
+        <p style="font-size:11px;color:var(--text-dim);font-style:italic;margin-bottom:10px;line-height:1.5">Caveat: <strong style="color:var(--amber)">chưa phải tiêu chuẩn</strong>. Cộng đồng share, kết quả tuỳ context.</p>
+        <ul style="list-style:none;padding:0">
+          <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:14px;line-height:1.55"><span style="position:absolute;left:0;top:6px;color:var(--amber)">○</span><strong>WHY/WHAT/HOW pattern</strong> — như brief senior engineer mới join</li>
+          <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:14px;line-height:1.55"><span style="position:absolute;left:0;top:6px;color:var(--amber)">○</span><strong>Specificity &gt; generality</strong> — "2-space indent, single quotes" thay vì "format properly"</li>
+          <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:14px;line-height:1.55"><span style="position:absolute;left:0;top:6px;color:var(--amber)">○</span><strong>Pair prohibition + direction</strong> — "Never X; do Y instead"</li>
+          <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:14px;line-height:1.55"><span style="position:absolute;left:0;top:6px;color:var(--amber)">○</span><strong>Include rationale</strong> — "Never force push. <em>Reason: rewrites shared history…</em>"</li>
+          <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:14px;line-height:1.55"><span style="position:absolute;left:0;top:6px;color:var(--amber)">○</span><strong>Prune test:</strong> "Removing this gây Claude sai?" — nếu không, cắt</li>
+          <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:14px;line-height:1.55"><span style="position:absolute;left:0;top:6px;color:var(--amber)">○</span><strong>Modular qua <code>@import</code></strong> — task-specific instructions để file riêng</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout reveal" style="margin-top:14px;border-left-color:var(--amber)"><strong>Lưu ý quan trọng:</strong> Ngoài <em>&lt;200 dòng</em> + emphasis markers (Anthropic official), <strong>các tip khác đều là community-shared</strong> — không phải tiêu chuẩn chính thức. Apply tuỳ context dự án.</div>
+  </div>
+</section>
+
+<!-- 8. Rules -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">FEATURE 2 / 9</p>
+    <h2 class="slide__heading reveal">Rules — Scaled-out playbook</h2>
+    <p class="slide__body reveal">Extension của CLAUDE.md, <strong>không thay thế</strong>. Modular + path-scoped.</p>
+    <div class="block-grid reveal">
+      <div class="block-row"><div class="block-row__key">What</div><div class="block-row__val">Folder <code>./.claude/rules/</code>, Claude Code auto-discover + load</div></div>
+      <div class="block-row"><div class="block-row__key">Vai trò</div><div class="block-row__val">Tách content khỏi CLAUDE.md khi cần modular hoặc <strong>path-scoping</strong></div></div>
+      <div class="block-row"><div class="block-row__key">2 modes</div><div class="block-row__val">(1) Không có <code>paths</code> → <strong>always-load</strong> (chỉ tách file modular) · (2) Có <code>paths: [...]</code> → <strong>conditional</strong>, load khi Claude touch matching files</div></div>
+    </div>
+    <div class="code-block reveal" style="margin-top:12px">
+      <span class="code-block__filename">.claude/rules/api-conventions.md</span>
+<code><span class="com">---</span>
+<span class="kw">paths:</span>
+  - <span class="str">"src/api/**"</span>
+  - <span class="str">"tests/api/**"</span>
+<span class="com">---</span>
+
+<span class="com"># API Rules</span>
+- All endpoints return <span class="nm">Result&lt;T, E&gt;</span></code>
+    </div>
+    <div class="callout reveal"><strong>Industry pattern:</strong> Tương đương GitHub Copilot <code>.github/instructions/*.md</code> với <code>applyTo</code> frontmatter — cùng giải bài toán "scale instruction theo path".</div>
+  </div>
+</section>
+
+<!-- 8b. Rules vs CLAUDE.md — 3-tier mental model (moved from end) -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">RULES × CLAUDE.MD · 3-TIER MENTAL MODEL</p>
+    <h2 class="slide__heading reveal">Đừng nhớ "ai thay ai" — <span style="color:var(--accent)">cả 3 cùng tồn tại</span></h2>
+    <p class="slide__body reveal">Mỗi tier 1 vai trò. Bổ sung, không thay thế.</p>
+    <div class="reveal" style="display:grid;grid-template-columns:1fr;gap:8px">
+      <div style="background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:6px;padding:12px 18px">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:1.5px">Tier 1: CLAUDE.md (Identity + Index)</div>
+        <div style="font-size:14px;color:var(--text-dim);margin-top:4px">Always-load · <code>~/.claude</code> global · <code>@import</code> root · &lt;200 dòng · "what you'd re-explain mỗi session"</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--accent2);border-radius:6px;padding:12px 18px">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent2);text-transform:uppercase;letter-spacing:1.5px">Tier 2: Rules (Scaled-out playbook)</div>
+        <div style="font-size:14px;color:var(--text-dim);margin-top:4px"><code>.claude/rules/*.md</code> modular · path-scoped optional · When CLAUDE.md không đủ → tách thành rules</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--green);border-radius:6px;padding:12px 18px">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--green);text-transform:uppercase;letter-spacing:1.5px">Tier 3: Subdir CLAUDE.md (Local narrative)</div>
+        <div style="font-size:14px;color:var(--text-dim);margin-top:4px"><code>./src/legacy/CLAUDE.md</code> — context riêng cho 1 dir · Lazy-load qua dir-traversal (KHÁC <code>paths</code> glob)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. Commands -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">FEATURE 3 / 9</p>
+    <h2 class="slide__heading reveal">Commands — Slash command (đời đầu)</h2>
+    <div class="block-grid reveal">
+      <div class="block-row"><div class="block-row__key">What</div><div class="block-row__val">Markdown file định nghĩa workflow tái sử dụng</div></div>
+      <div class="block-row"><div class="block-row__key">Cấu trúc</div><div class="block-row__val">File <code>.md</code> trong <code>.claude/commands/</code> — Claude đọc nội dung → làm theo</div></div>
+      <div class="block-row"><div class="block-row__key">Trigger</div><div class="block-row__val"><strong>1 cách duy nhất:</strong> user gõ <code>/&lt;name&gt;</code> explicit</div></div>
+      <div class="block-row"><div class="block-row__key">When dùng?</div><div class="block-row__val">Workflow lặp lại, cần user kick off bằng tay</div></div>
+    </div>
+    <div class="callout reveal"><strong>"Đời đầu"</strong> — feature đầu tiên cho phép user định nghĩa workflow. Sau Skills ra, vai trò của Command thay đổi như nào → so sánh ở slide kế tiếp.</div>
+  </div>
+</section>
+
+<!-- 10. Skills -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">FEATURE 4 / 9</p>
+    <h2 class="slide__heading reveal">Skills — Feature đa năng nhất</h2>
+    <p class="slide__body reveal">Superset của Command. <strong>Default cho mọi workflow mới.</strong></p>
+    <div class="block-grid reveal">
+      <div class="block-row"><div class="block-row__key">What</div><div class="block-row__val">Folder với <code>SKILL.md</code> (description + how-to) + <code>scripts/</code> + <code>references/</code></div></div>
+      <div class="block-row"><div class="block-row__key">3 cách trigger</div><div class="block-row__val">(1) <strong>Auto-match</strong> description · (2) User <strong>mention tên skill</strong> → AI quyết định đọc · (3) Gõ <code>/skill-name</code> explicit</div></div>
+      <div class="block-row"><div class="block-row__key">Pavkit example</div><div class="block-row__val">Workflow chain: <code>pav-specify</code> → <code>pav-clarify</code> ↻ → <code>pav-plan</code> ↻ → <code>pav-implement-from-plan</code> → <code>code-review</code> → self-learning ↻ (update skill/rule/agent) → next task. ~25 skills trong <code>pav-speckit-core</code>.</div></div>
+    </div>
+    <div class="two-col reveal" style="margin-top:12px;gap:14px">
+      <div class="code-block" style="margin:0">
+        <span class="code-block__filename">.claude/skills/scout/</span>
+<code>scout/
+├── SKILL.md          <span class="com"># frontmatter + body</span>
+├── scripts/parallel-search.py
+└── references/search-patterns.md</code>
+      </div>
+      <div class="code-block" style="margin:0">
+        <span class="code-block__filename">SKILL.md · pr-summary (Anthropic official example)</span>
+<code><span class="com">---</span>
+name: pr-summary
+description: Summarize changes in a pull request
+context: fork
+agent: Explore
+allowed-tools: Bash(gh *)
+<span class="com">---</span>
+
+## Pull request context
+- PR diff: !`gh pr diff`
+- PR comments: !`gh pr view --comments`
+
+## Your task
+Summarize this PR in 3-5 bullets, suggest tests.</code>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10b. Skill vs Command — lịch sử (moved from end) -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">SKILL × COMMAND · LỊCH SỬ TIẾN HOÁ</p>
+    <h2 class="slide__heading reveal">Tại sao Skill = superset của Command</h2>
+    <div class="two-col reveal">
+      <div class="two-col__panel">
+        <h3 style="font-family:var(--font-mono);font-size:14px;color:var(--text-dim);text-transform:uppercase">Command — đời đầu (legacy)</h3>
+        <ul>
+          <li>Chỉ trigger bằng gõ <code>/&lt;name&gt;</code></li>
+          <li>Không có scripts/references đi kèm</li>
+          <li>Vẫn còn dùng được, nhưng ít ai viết mới</li>
+        </ul>
+      </div>
+      <div class="two-col__panel" style="border-color:var(--accent);background:var(--accent-dim)">
+        <h3 style="font-family:var(--font-mono);font-size:14px;color:var(--accent);text-transform:uppercase">Skill — đời sau (default)</h3>
+        <ul>
+          <li><strong>3 cách trigger:</strong> auto-match · mention · gõ <code>/skill-name</code></li>
+          <li>Có <code>scripts/</code> + <code>references/</code> đi kèm</li>
+          <li><strong>Superset của Command</strong> → làm được mọi thứ Command làm + nhiều hơn</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout reveal"><strong>Decision today:</strong> Viết mới → <strong>luôn chọn Skill</strong>. Command cũ trong codebase vẫn chạy bình thường, không cần migrate gấp.</div>
+  </div>
+</section>
+
+<!-- 11. MCP -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">FEATURE 5 / 9</p>
+    <h2 class="slide__heading reveal">MCP — "USB-C cho LLM"</h2>
+    <div class="block-grid reveal">
+      <div class="block-row"><div class="block-row__key">What</div><div class="block-row__val">Server expose tools cho Claude — 3 transport: <strong>stdio</strong> · <strong>SSE</strong> · <strong>HTTP</strong></div></div>
+      <div class="block-row"><div class="block-row__key">Pavkit example</div><div class="block-row__val"><code>chrome-devtools-mcp</code>, <code>context7</code>, <code>fetch</code>, <code>sequentialthinking</code></div></div>
+    </div>
+    <h3 class="reveal" style="margin-top:24px;font-size:clamp(18px,2vw,22px);font-weight:700;color:var(--accent2)">Update: Lazy-load tool schemas</h3>
+    <ul class="slide__bullets reveal">
+      <li><strong>Trước:</strong> 5 MCP × 10 tools = ~50k tokens chiếm context mỗi turn</li>
+      <li><strong>Sau:</strong> schema chỉ load khi Claude thực sự cần dùng tool đó qua <code>ToolSearch</code></li>
+      <li><strong>Implication:</strong> cài nhiều plugin/MCP không còn "phí" context — cài thoải mái</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 12. Subagents -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">FEATURE 6 / 9</p>
+    <h2 class="slide__heading reveal">Subagents — Vai trò chuyên biệt</h2>
+    <p class="slide__body reveal">Context isolation cho task tốn token hoặc cần parallel.</p>
+    <div class="block-grid reveal">
+      <div class="block-row"><div class="block-row__key">What</div><div class="block-row__val">Sub-Claude với <strong>system prompt riêng</strong>, tools riêng, <strong>isolated context window</strong></div></div>
+      <div class="block-row"><div class="block-row__key">When</div><div class="block-row__val">Task cần parallel hoặc tốn nhiều context (research, scout, large refactor)</div></div>
+    </div>
+    <div class="two-col reveal" style="margin-top:12px;gap:14px">
+      <div class="code-block" style="margin:0">
+        <span class="code-block__filename">orchestration (in-session)</span>
+<code>Main agent <span class="com">(orchestrator)</span>
+├── researcher    <span class="com">(isolated)</span>
+├── tester        <span class="com">(isolated)</span>
+└── code-reviewer <span class="com">(isolated)</span></code>
+      </div>
+      <div class="code-block" style="margin:0">
+        <span class="code-block__filename">.claude/agents/code-reviewer.md (Anthropic official)</span>
+<code><span class="com">---</span>
+name: code-reviewer
+description: Expert code review.
+  Use proactively after code changes.
+tools: Read, Grep, Glob, Bash
+disallowedTools: Write, Edit
+model: sonnet
+permissionMode: default
+maxTurns: 20
+skills:
+  - security-checks
+  - test-coverage
+isolation: worktree
+color: blue
+<span class="com">---</span>
+
+You are a senior code reviewer.
+Focus on quality, security, best practices.</code>
+      </div>
+    </div>
+    <div class="callout reveal" style="margin-top:8px;font-size:13px"><strong>⚠️ <code>skills:</code> ≠ whitelist.</strong> Đây là <strong>preload context</strong> — Anthropic inject nội dung skill vào system prompt subagent lúc startup. Subagent vẫn discover + dùng skill khác lúc runtime. <strong>Subagent KHÔNG inherit skills từ main session</strong> — phải list explicitly. Muốn restrict thật → dùng <code>tools:</code> (whitelist) hoặc <code>disallowedTools:</code>. Source: <code>code.claude.com/docs/en/sub-agents</code>.</div>
+    <div class="callout reveal">Subagent = role spawn <strong>trong-session</strong> qua Task tool. Khác <strong>Agent Teams</strong> — feature parallel multi-session.</div>
+  </div>
+</section>
+
+<!-- 13. Divider Hooks -->
+<section class="slide slide--divider">
+  <span class="slide__number reveal">07</span>
+  <h2 class="slide__heading reveal">Hooks · Deep Dive</h2>
+  <p class="slide__subtitle reveal">29 lifecycle events · 5 hook types · 3 mức sử dụng</p>
+</section>
+
+<!-- 14. Hooks 3 levels -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">FEATURE 7 / 9 · HOOKS</p>
+    <h2 class="slide__heading reveal">Lifecycle event handler — HARNESS chạy script</h2>
+    <div class="callout reveal" style="margin-bottom:12px"><strong>Misconception phổ biến:</strong> "Hook chỉ để inject prompt thêm context" → <strong>Sai</strong>. Hook = deterministic script execution quanh lifecycle event, có thể block / modify / observe / inject tại 29 event khác nhau.</div>
+    <div class="table-wrap reveal">
+      <table class="data-table">
+        <thead><tr><th>Mức</th><th>Mô tả</th><th>Ví dụ</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1. Inject prompt</strong></td><td>UserPromptSubmit thêm context (date, OS, plan path)</td><td>Inject session info mỗi turn</td></tr>
+          <tr><td><strong>2. Block / gate</strong></td><td>PreToolUse exit code <code>2</code> → harness chặn tool call</td><td>Block đọc <code>.env</code>, block <code>rm -rf</code></td></tr>
+          <tr><td><strong>3. Compose workflow</strong></td><td>PostToolUse trigger script chain</td><td>Edit → lint → test → log Langfuse → update memory</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout reveal"><strong>Mental model cho .NET dev:</strong> Hook ≈ ASP.NET middleware nhưng <strong>event-based</strong> thay vì linear pipeline. <code>PreToolUse</code> ~ trước <code>await next()</code>, <code>exit 2</code> ~ short-circuit. Khác chính: chạy out-of-process thay vì in-process delegate.</div>
+  </div>
+</section>
+
+<!-- 15. Hook code examples (moved up — sau intro thì show vd ngay) -->
+<section class="slide">
+  <p class="slide__label reveal">FEATURE 7 · CODE EXAMPLES (COMMONDRAGON THỰC TẾ)</p>
+  <h2 class="slide__heading reveal">Mức 2 + 3 — Block và Compose</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;flex:1;min-height:0" class="reveal">
+    <div class="code-block">
+      <span class="code-block__filename">destructive-command-block.cjs · PreToolUse (Mức 2 — Block)</span>
+<code><span class="kw">const</span> data = JSON.parse(stdinJson);
+<span class="kw">if</span> (data.tool_name !== <span class="str">'Bash'</span>) process.exit(0);
+
+<span class="kw">const</span> cmd = data.tool_input.command;
+<span class="kw">const</span> destructive = [
+  <span class="str">/\brm\s+(-[a-zA-Z]*f)?/</span>, <span class="str">/\brmdir\s/</span>,
+  <span class="str">/\bgit\s+reset\s+--hard\b/</span>,
+  <span class="str">/\bgit\s+push\s+--force\b/</span>,
+];
+<span class="kw">for</span> (<span class="kw">const</span> p <span class="kw">of</span> destructive) {
+  <span class="kw">if</span> (p.test(cmd)) {
+    console.error(<span class="str">`BLOCKED: ${cmd}`</span>);
+    process.exit(2);  <span class="com">// ← harness chặn cứng</span>
+  }
+}</code>
+    </div>
+    <div class="code-block">
+      <span class="code-block__filename">privacy-block.cjs · PreToolUse (Mức 3 — Compose)</span>
+<code><span class="com">// Block .env/*.pem/*.key + chain sang AskUserQuestion</span>
+<span class="kw">const</span> paths = extractPaths(toolInput);
+<span class="kw">for</span> (<span class="kw">const</span> p <span class="kw">of</span> paths) {
+  <span class="kw">if</span> (isPrivacySensitive(p)) {
+    <span class="com">// emit JSON marker → Claude buộc route</span>
+    <span class="com">//   tới AskUserQuestion → user approve/skip</span>
+    console.error(<span class="str">`@@PRIVACY_PROMPT_START@@
+${JSON.stringify(promptData)}
+@@PRIVACY_PROMPT_END@@`</span>);
+    process.exit(2);
+  }
+}
+<span class="com">// Yes → bash cat (auto-approved)  |  No → skip</span></code>
+    </div>
+  </div>
+  <div class="code-block reveal" style="margin-top:12px">
+    <span class="code-block__filename">.claude/settings.json — register cả 2 hook vào PreToolUse</span>
+<code>{
+  <span class="str">"hooks"</span>: {
+    <span class="str">"PreToolUse"</span>: [
+      { <span class="str">"matcher"</span>: <span class="str">"Bash"</span>,    <span class="str">"hooks"</span>: [{ <span class="str">"type"</span>: <span class="str">"command"</span>, <span class="str">"command"</span>: <span class="str">".claude/hooks/destructive-command-block.cjs"</span> }] },
+      { <span class="str">"matcher"</span>: <span class="str">"Read|Edit|Write"</span>, <span class="str">"hooks"</span>: [{ <span class="str">"type"</span>: <span class="str">"command"</span>, <span class="str">"command"</span>: <span class="str">".claude/hooks/privacy-block.cjs"</span> }] }
+    ]
+  }
+}</code>
+  </div>
+  <div class="callout reveal" style="margin-top:12px"><strong>Block (Mức 2)</strong> = stop hard, exit 2. <strong>Compose (Mức 3)</strong> = block + emit marker → AI buộc gọi tool khác (AskUserQuestion) → human gate. Hook = harness <strong>force</strong>, không phụ thuộc AI nhớ.</div>
+</section>
+
+<!-- 16. 29 events table (chi tiết các loại hook sau khi đã thấy vd) -->
+<section class="slide">
+  <p class="slide__label reveal">FEATURE 7 · 29 LIFECYCLE EVENTS (v2.1.85+)</p>
+  <h2 class="slide__heading reveal">Group by phase</h2>
+  <div class="table-wrap reveal" style="flex:1; min-height:0;">
+    <table class="data-table">
+      <thead><tr><th>Phase</th><th>Events</th><th>Block?</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Session</strong></td><td><code>SessionStart</code> · <code>Setup</code> · <code>SessionEnd</code></td><td>Setup ✓</td></tr>
+        <tr><td><strong>User input</strong></td><td><code>UserPromptSubmit</code> · <code>UserPromptExpansion</code></td><td>✓ ✓</td></tr>
+        <tr><td><strong>Tool execution</strong></td><td><code>PreToolUse</code> · <code>PostToolUse</code> · <code>PostToolUseFailure</code> · <code>PostToolBatch</code> · <code>PermissionRequest</code> · <code>PermissionDenied</code></td><td>✓ phần lớn</td></tr>
+        <tr><td><strong>Subagent / Team</strong></td><td><code>SubagentStart</code> · <code>SubagentStop</code> · <code>TaskCreated</code> · <code>TaskCompleted</code> · <code>TeammateIdle</code></td><td>✓ phần lớn</td></tr>
+        <tr><td><strong>Stop / Notify</strong></td><td><code>Stop</code> · <code>StopFailure</code> · <code>Notification</code></td><td>Stop ✓</td></tr>
+        <tr><td><strong>Context / Config</strong></td><td><code>PreCompact</code> · <code>PostCompact</code> · <code>InstructionsLoaded</code> · <code>ConfigChange</code> · <code>CwdChanged</code> · <code>FileChanged</code></td><td>PreCompact + ConfigChange ✓</td></tr>
+        <tr><td><strong>MCP / Worktree</strong></td><td><code>Elicitation</code> · <code>ElicitationResult</code> · <code>WorktreeCreate</code> · <code>WorktreeRemove</code></td><td>Worktree create ✓</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout reveal" style="margin-top:8px"><strong>Block</strong> = exit 2 → ngăn action · <strong>Inject</strong> = stdout vào context · <strong>Modify args</strong> = JSON <code>updatedInput</code> trong PreToolUse.</div>
+</section>
+
+<!-- 17. Hooks comparison -->
+<section class="slide">
+  <p class="slide__label reveal">FEATURE 7 · COMPARISON</p>
+  <h2 class="slide__heading reveal">Claude Code vs Copilot vs Codex CLI</h2>
+  <div class="table-wrap reveal" style="flex:1; min-height:0;">
+    <table class="data-table">
+      <thead><tr><th>Capability</th><th>Claude Code</th><th>GitHub Copilot</th><th>OpenAI Codex CLI</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Lifecycle events</strong></td><td><strong>29</strong></td><td>8</td><td>6</td></tr>
+        <tr><td><strong>Block tool call</strong></td><td>✓ (exit 2)</td><td>✓</td><td>✓</td></tr>
+        <tr><td><strong>Inject dynamic context</strong></td><td>✓ stdout/JSON/env</td><td>✓</td><td>✓</td></tr>
+        <tr><td><strong>Modify tool args</strong></td><td>✓ <code>updatedInput</code></td><td>~ gián tiếp</td><td>~ qua systemMessage</td></tr>
+        <tr><td><strong>Hook execution types</strong></td><td><strong>5</strong> (command/http/mcp/prompt/agent)</td><td>1 (shell + Node ext)</td><td>1 (shell)</td></tr>
+        <tr><td><strong>Async non-blocking</strong></td><td>✓ <code>asyncRewake</code></td><td>—</td><td>—</td></tr>
+        <tr><td><strong>HTTP webhook hook</strong></td><td>✓</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>LLM-based gating</strong></td><td>✓ (<code>prompt</code> type)</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Config scope</strong></td><td>user / project / org</td><td>VSCode-bound</td><td>per-project</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout reveal" style="margin-top:8px">Claude Code dẫn về <strong>breadth</strong> (29 vs 8 vs 6) và <strong>depth</strong> (5 hook types vs 1). Copilot mạnh ở Node SDK extensibility nhưng chỉ trong VSCode. Codex CLI gọn nhẹ — phù hợp policy đơn giản.</div>
+</section>
+
+<!-- 18. Divider Plugins -->
+<section class="slide slide--divider">
+  <span class="slide__number reveal">08</span>
+  <h2 class="slide__heading reveal">Plugins &amp; Marketplace</h2>
+  <p class="slide__subtitle reveal">Định nghĩa + cấu trúc · 2 ví dụ thật deep dive ở B2</p>
+</section>
+
+<!-- 19. Plugin definition -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">FEATURE 8 + 9 / 9</p>
+    <h2 class="slide__heading reveal">Plugin = Package + Distribute</h2>
+    <div class="two-col reveal">
+      <div class="two-col__panel">
+        <h3 style="font-family:var(--font-mono);font-size:14px;color:var(--accent);text-transform:uppercase">PLUGIN = bundle 1 đơn vị</h3>
+        <p style="font-size:15px;color:var(--text-dim);line-height:1.5;margin-top:8px"><code>.claude-plugin/plugin.json</code> đóng gói: skills/ · agents/ · hooks/ · commands/ · MCP. <strong>1 plugin có thể chứa cả 5</strong>.</p>
+      </div>
+      <div class="two-col__panel">
+        <h3 style="font-family:var(--font-mono);font-size:14px;color:var(--accent);text-transform:uppercase">MARKETPLACE = repo Git</h3>
+        <p style="font-size:15px;color:var(--text-dim);line-height:1.5;margin-top:8px"><code>.claude-plugin/marketplace.json</code> liệt kê plugins, mỗi plugin có thể là <strong>local subdir</strong> hoặc <strong>git-subdir</strong> tới repo khác.</p>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:16px;margin-top:16px;flex:1;min-height:0" class="reveal">
+      <div class="code-block">
+        <span class="code-block__filename">pav-speckit-core/.claude-plugin/plugin.json</span>
+<code>{
+  <span class="nm">"name"</span>: <span class="str">"pav-speckit-core"</span>,
+  <span class="nm">"version"</span>: <span class="str">"1.7.1"</span>,
+  <span class="nm">"description"</span>: <span class="str">"Core PAV workflow skills:
+    specify, plan, implement, fix,
+    review, analyze, config, tests"</span>
+}</code>
+      </div>
+      <div class="code-block">
+        <span class="code-block__filename">pav-speckit-core/ — directory tree thật</span>
+<code>pav-speckit-core/
+├── .claude-plugin/plugin.json
+├── skills/              <span class="com"># 22 skills (pav-specify,</span>
+│   ├── pav-specify/     <span class="com">#  pav-clarify, pav-plan,</span>
+│   ├── pav-clarify/     <span class="com">#  pav-implement-from-plan…)</span>
+│   └── … (20 more)
+├── hooks/               <span class="com"># PreToolUse / UserPromptSubmit</span>
+├── lib/                 <span class="com"># shared CommonJS modules:</span>
+│   ├── context-builder.cjs
+│   ├── hook-logger.cjs
+│   └── speckit-config-reader.cjs
+└── __tests__/           <span class="com"># test suite riêng cho plugin</span></code>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 22. Decision tree -->
+<section class="slide">
+  <p class="slide__label reveal">DECISION TREE — RULES VS CLAUDE.MD</p>
+  <h2 class="slide__heading reveal">Hỏi gì → dùng cái nào</h2>
+  <div class="table-wrap reveal" style="flex:1; min-height:0;">
+    <table class="data-table">
+      <thead><tr><th>Câu hỏi</th><th>Đáp</th></tr></thead>
+      <tbody>
+        <tr><td>"Universal cho mọi project của em?"</td><td><code>~/.claude/CLAUDE.md</code></td></tr>
+        <tr><td>"Universal cho repo này, share team?"</td><td><code>./CLAUDE.md</code> (project)</td></tr>
+        <tr><td>"Personal note, không commit?"</td><td><code>CLAUDE.local.md</code></td></tr>
+        <tr><td>"Module có 5 concerns riêng (API, UT, security…)?"</td><td>Rules — split N file modular</td></tr>
+        <tr><td>"Rule chỉ áp file matching pattern (vd <code>**/*.test.ts</code>)?"</td><td>Rules với <code>paths</code> frontmatter</td></tr>
+        <tr><td>"Folder cụ thể có narrative dài (legacy, đặc biệt)?"</td><td>Subdir CLAUDE.md trong folder đó</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout reveal" style="margin-top:8px"><strong>Source:</strong> <a href="https://code.claude.com/docs/en/memory.md" style="color:var(--accent2)">code.claude.com/docs/en/memory.md</a></div>
+</section>
+
+<!-- 23. 6 confusable pairs -->
+<section class="slide">
+  <p class="slide__label reveal">CHEAT SHEET</p>
+  <h2 class="slide__heading reveal">6 cặp khái niệm dễ nhầm</h2>
+  <div class="table-wrap reveal" style="flex:1; min-height:0;">
+    <table class="data-table">
+      <thead><tr><th>Cặp</th><th>Khác nhau ở đâu</th></tr></thead>
+      <tbody>
+        <tr><td><strong>CLAUDE.md vs Rules</strong></td><td>CLAUDE.md = Identity + Index (always-load, có global + <code>@import</code> + <code>.local.md</code>) · Rules = scaled-out playbook (modular, optional <code>paths</code>) — <strong>bổ sung, không thay thế</strong></td></tr>
+        <tr><td><strong>Skill vs Command</strong></td><td>Command = đời đầu, chỉ gõ <code>/</code> · Skill = đời sau, hỗ trợ cả 3 cách → <strong>default là Skill</strong></td></tr>
+        <tr><td><strong>Skill vs MCP</strong></td><td>Skill = markdown+script local · MCP = server riêng (HTTP/stdio)</td></tr>
+        <tr><td><strong>Subagent vs Skill</strong></td><td>Subagent = role có context riêng · Skill = capability + how-to</td></tr>
+        <tr><td><strong>Plugin vs Marketplace</strong></td><td>Plugin = bundle 1 unit · Marketplace = repo chứa nhiều plugin</td></tr>
+        <tr><td><strong>Rules vs Hook</strong></td><td>Rules = AI đọc và tự tuân · Hook = harness force, không phụ thuộc AI nhớ</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout reveal" style="margin-top:8px">Cheat sheet — chụp ảnh slide này mang về.</div>
+</section>
+
+<!-- 28. Quiz -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">QUIZ LIVE ⚡</p>
+    <h2 class="slide__heading reveal">Vào Slido — code: <code style="color:var(--accent2)">#claude-code-b1</code></h2>
+    <p class="slide__body reveal">3 câu, mỗi câu 30 giây:</p>
+    <div class="reveal" style="display:grid;grid-template-columns:1fr;gap:12px">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent);font-weight:600;letter-spacing:1.5px;margin-bottom:6px">Q1</div>
+        <div style="font-size:17px;color:var(--text)">"Block đọc file <code>.env</code> — dùng cái nào?"</div>
+        <div style="font-size:13px;color:var(--text-dim);margin-top:4px">Rules / Hook / Skill</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent);font-weight:600;letter-spacing:1.5px;margin-bottom:6px">Q2</div>
+        <div style="font-size:17px;color:var(--text)">"AI <strong>tự nhận ra</strong> cần research khi user nói 'cần biết React 19' mà <strong>không gõ slash</strong> — cái nào?"</div>
+        <div style="font-size:13px;color:var(--text-dim);margin-top:4px">Command / Skill / MCP</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent);font-weight:600;letter-spacing:1.5px;margin-bottom:6px">Q3</div>
+        <div style="font-size:17px;color:var(--text)">"Connect tới Notion API — cái nào?"</div>
+        <div style="font-size:13px;color:var(--text-dim);margin-top:4px">Subagent / MCP / Skill</div>
+      </div>
+    </div>
+    <div class="callout reveal">Backup: nếu Slido fail → giơ tay theo phương án A/B/C · Slack channel: <code>#claude-code-pavkit</code> (đang setup)</div>
+  </div>
+</section>
+
+<!-- 25. Open ecosystem · multi-provider -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">CLAUDE CODE · OPEN ECOSYSTEM</p>
+    <h2 class="slide__heading reveal">Không lock vào Anthropic — chạy được với <span style="color:var(--accent)">non-Anthropic providers</span></h2>
+    <div class="two-col reveal">
+      <div class="two-col__panel two-col__panel--pos">
+        <h3>Open — provider nào cũng dùng được</h3>
+        <ul>
+          <li><strong>Ollama</strong> — chạy local, models open-source (Llama, Qwen, DeepSeek-Coder…)</li>
+          <li><strong>OpenRouter</strong> — proxy 1 endpoint → 200+ models</li>
+          <li><strong>Kimi (Moonshot)</strong> · <strong>MiniMax</strong> · <strong>DeepSeek</strong> — native API support</li>
+          <li>Auth qua env var → swap provider không cần đổi code</li>
+        </ul>
+      </div>
+      <div class="two-col__panel two-col__panel--neg">
+        <h3>Caveat — tool native vẫn có edge</h3>
+        <ul>
+          <li><strong>Prompt caching</strong>, <strong>computer use</strong>, <strong>vision</strong>, <strong>agentic SDK</strong> — Anthropic ship trước</li>
+          <li><strong>Tool use</strong> reliability cao nhất với Claude models</li>
+          <li>Non-Anthropic provider có thể: tool schema parse kém, context window khác, cache miss</li>
+          <li>Trade-off: cost/local vs reliability</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout reveal" style="font-size:13px"><strong>Reference:</strong><br>
+      · <code>docs.ollama.com/integrations/claude-code</code><br>
+      · <code>openrouter.ai/docs/guides/coding-agents/claude-code-integration</code><br>
+      · <code>platform.kimi.ai/docs/guide/agent-support#install-claude-code</code><br>
+      · <code>platform.minimax.io/docs/guides/text-ai-coding-tools</code><br>
+      · <code>api-docs.deepseek.com/guides/agent_integrations/claude_code</code>
+    </div>
+    <div class="callout reveal"><strong>B3 teaser:</strong> deep dive multi-provider — OpenRouter setup, tool use limitation với non-Anthropic, cost/reliability matrix.</div>
+  </div>
+</section>
+
+<!-- 26. Langfuse · Monitor Claude Code -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">OBSERVABILITY · LANGFUSE</p>
+    <h2 class="slide__heading reveal">Monitor Claude Code — <span style="color:var(--accent)">cost · latency · debug · audit</span></h2>
+    <p class="slide__body reveal"><strong>Langfuse</strong> = open-source LLM observability platform (self-hosted Docker hoặc SaaS cloud). Trace mỗi session Claude Code qua native <strong>Stop hook</strong> — không cần plugin riêng.</p>
+    <div class="two-col reveal">
+      <div class="two-col__panel two-col__panel--pos">
+        <h3>Tại sao monitor?</h3>
+        <ul>
+          <li><strong>Cost tracking</strong> — token usage + API spend mỗi session</li>
+          <li><strong>Latency analysis</strong> — perf mỗi interaction</li>
+          <li><strong>Session debug</strong> — full execution trace (prompt + response + tool calls)</li>
+          <li><strong>Prompt engineering</strong> — xem flow conversation, tool invocations</li>
+          <li><strong>Audit trail</strong> — accountability cho team</li>
+        </ul>
+      </div>
+      <div class="two-col__panel two-col__panel--pos">
+        <h3>Setup overview (4 bước)</h3>
+        <ul>
+          <li>Run Langfuse (self-hosted Docker / cloud SaaS)</li>
+          <li><code>pip install langfuse</code></li>
+          <li>Tạo hook <code>~/.claude/hooks/langfuse_hook.py</code> (template có sẵn)</li>
+          <li>Register hook trong <code>~/.claude/settings.json</code> · opt-in per project qua <code>.claude/settings.local.json</code> với API keys</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout reveal" style="font-size:13px"><strong>⚠️ Caveat:</strong> Integration <strong>Langfuse-maintained, KHÔNG phải Anthropic official</strong>. Anthropic cung cấp hook infrastructure; Langfuse tự maintain integration. Opt-in per project (default disabled). Hook fail silently nếu credentials missing → không break Claude Code.</div>
+    <div class="callout reveal" style="font-size:13px"><strong>Reference:</strong> <code>langfuse.com/integrations/other/claude-code</code> · <code>langfuse.com/docs</code><br>
+    <strong>B3 teaser:</strong> Langfuse + self-learning loop — đọc session cũ → backfill skill/rule tự động (`langfuse-cli` skill).</div>
+  </div>
+</section>
+
+<!-- 27. Bridge B1 → B2 -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">BRIDGE · B1 → B2</p>
+    <h2 class="slide__heading reveal">Chuyển sang B2 — Workflow & Pavkit Case Study</h2>
+    <ul class="slide__bullets reveal">
+      <li>Vừa xong B1: <strong>9 features</strong> — vật liệu</li>
+      <li>Tiếp theo: lắp ráp thành workflow + 2 ví dụ thật <code>agent-plugins</code> vs <code>pavkit</code> + demo end-to-end</li>
+      <li>☕ Nghỉ 5 phút trước khi tiếp tục</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 31. Workflow & Pavkit divider -->
+<section class="slide slide--divider">
+  <span class="slide__number reveal">02</span>
+  <h2 class="slide__heading reveal">Workflow & Pavkit</h2>
+  <p class="slide__subtitle reveal">Workflow concept · 2 marketplace patterns thật · Pavkit deep dive · demo end-to-end</p>
+</section>
+
+<!-- 32. Prompt vs Workflow -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">PROMPT VS WORKFLOW</p>
+    <h2 class="slide__heading reveal">Đường khác nhau, đích khác nhau</h2>
+    <div class="two-col reveal">
+      <div class="two-col__panel two-col__panel--neg">
+        <h3>Prompt rời (most teams)</h3>
+<pre>"Viết function calculate tax cho VN, có VAT 10%"
+  → AI sinh code
+"Giờ thêm test"
+  → AI sinh test
+"Refactor để dùng Big.js"
+  → AI sinh refactor
+"Commit và open PR"
+  → AI commit</pre>
+        <p style="margin-top:10px;font-size:13px;color:var(--text-dim)">Mỗi lần dạy lại context · Output không consistent · Skill cá nhân, không scale team</p>
+      </div>
+      <div class="two-col__panel two-col__panel--pos">
+        <h3>Workflow (Pavkit way)</h3>
+<pre>pav-specify add tax-calc with VAT VN
+  → spec + acceptance criteria
+pav-clarify
+  ↻ Q&A loop với user → đóng ambiguity
+pav-plan
+  ↻ research + multi-phase plan
+pav-implement-from-plan
+  → impl + test + simplify (loop)
+code-review + pav-analyze
+  → review + adversarial edge cases
+git-manager + gh CLI
+  → test + commit + PR (composition)
+self-learning
+  ↻ update skill/rule/agent → next task</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 33. 3 Lợi ích -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">WORKFLOW · 3 LỢI ÍCH</p>
+    <h2 class="slide__heading reveal">Tại sao đáng đầu tư?</h2>
+    <div class="reveal" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:clamp(16px,2.5vw,32px)">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:clamp(20px,2.5vh,28px) clamp(18px,2vw,24px)">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent);letter-spacing:2px;margin-bottom:8px">01</div>
+        <div style="font-family:var(--font-body);font-size:clamp(22px,2.8vw,32px);font-style:italic;color:var(--text);margin-bottom:12px">Compound</div>
+        <div style="font-size:14px;color:var(--text-dim);line-height:1.6">Mỗi fix lỗi → update skill → cả team không lặp lỗi.</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:clamp(20px,2.5vh,28px) clamp(18px,2vw,24px)">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent);letter-spacing:2px;margin-bottom:8px">02</div>
+        <div style="font-family:var(--font-body);font-size:clamp(22px,2.8vw,32px);font-style:italic;color:var(--text);margin-bottom:12px">Onboarding</div>
+        <div style="font-size:14px;color:var(--text-dim);line-height:1.6">New hire ngày đầu có CLAUDE.md + rules + commands → không cần training 1 tuần.</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:clamp(20px,2.5vh,28px) clamp(18px,2vw,24px)">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent);letter-spacing:2px;margin-bottom:8px">03</div>
+        <div style="font-family:var(--font-body);font-size:clamp(22px,2.8vw,32px);font-style:italic;color:var(--text);margin-bottom:12px">Consistency</div>
+        <div style="font-size:14px;color:var(--text-dim);line-height:1.6">Code style, file structure, commit msg, plan format đồng đều giữa thành viên.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 34. Khi nào KHÔNG cần workflow -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">ANTI-CULT</p>
+    <h2 class="slide__heading reveal">Khi nào <em>KHÔNG</em> cần workflow</h2>
+    <ul class="slide__bullets reveal">
+      <li><strong>Prototype throw-away</strong> — viết script demo 1 lần xong xoá</li>
+      <li><strong>Task quá đơn giản</strong> — <code>rename file foo.py → bar.py</code>, dùng workflow là overkill</li>
+      <li><strong>Chỉ 1 người dùng forever</strong> — không cần share/scale</li>
+      <li><strong>Domain mới hoàn toàn</strong> — chưa biết pattern, đầu tư workflow là premature</li>
+    </ul>
+    <div class="callout reveal"><strong>Anti-cult:</strong> Đừng "everything must be skill". Workflow chỉ ROI khi <strong>thao tác lặp lại + nhiều người dùng + có pattern rõ</strong>. <em>Rule of thumb:</em> thao tác lặp 3+ lần hoặc 2+ người dùng mới biến thành skill/workflow.</div>
+  </div>
+</section>
+
+<!-- agent-plugins curated catalog -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">PATTERN 1 / 2</p>
+    <h2 class="slide__heading reveal"><code>agent-plugins</code> — curated catalog</h2>
+    <div class="reveal" style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+      <span style="background:var(--accent-dim);color:var(--accent);padding:4px 10px;border-radius:4px;font-family:var(--font-mono);font-size:13px"><strong>22 plugins</strong></span>
+      <span style="background:var(--accent-dim);color:var(--accent);padding:4px 10px;border-radius:4px;font-family:var(--font-mono);font-size:13px">v0.9.0</span>
+      <span style="background:var(--accent-dim);color:var(--accent);padding:4px 10px;border-radius:4px;font-family:var(--font-mono);font-size:13px">18 git-subdir + 4 own</span>
+      <span style="color:var(--text-dim);font-size:13px;align-self:center">← chọn lọc từ Anthropic + repos khác, không fork</span>
+    </div>
+    <div class="code-block reveal" style="flex:1;min-height:0">
+      <span class="code-block__filename">projects/agent-plugins/.claude-plugin/marketplace.json</span>
+<code>{ <span class="nm">"name"</span>: <span class="str">"agent-plugins-marketplace"</span>, <span class="nm">"metadata"</span>: { <span class="nm">"version"</span>: <span class="str">"0.9.0"</span> },
+  <span class="nm">"plugins"</span>: [
+    <span class="com">// ─── Anthropic official (git-subdir, ref pin) ───</span>
+    { <span class="nm">"name"</span>: <span class="str">"code-simplifier"</span>, <span class="nm">"category"</span>: <span class="str">"productivity"</span>,
+      <span class="nm">"source"</span>: { <span class="nm">"source"</span>: <span class="str">"git-subdir"</span>,
+        <span class="nm">"url"</span>: <span class="str">"https://github.com/anthropics/claude-plugins-official.git"</span>,
+        <span class="nm">"path"</span>: <span class="str">"plugins/code-simplifier"</span>, <span class="nm">"ref"</span>: <span class="str">"main"</span> } },
+    { <span class="nm">"name"</span>: <span class="str">"skill-creator"</span>,    <span class="nm">"source"</span>: { <span class="com">/* git-subdir Anthropic */</span> } },
+    { <span class="nm">"name"</span>: <span class="str">"plugin-dev"</span>,       <span class="nm">"source"</span>: { <span class="com">/* git-subdir Anthropic */</span> } },
+    { <span class="nm">"name"</span>: <span class="str">"hookify"</span>,          <span class="nm">"source"</span>: { <span class="com">/* git-subdir Anthropic */</span> } },
+    <span class="com">// ─── Own plugins (local subdir, co-evolve với repo) ───</span>
+    { <span class="nm">"name"</span>: <span class="str">"context7-cli"</span>,     <span class="nm">"source"</span>: <span class="str">"./plugins/context7-cli"</span> },
+    { <span class="nm">"name"</span>: <span class="str">"cc-toolkit"</span>,       <span class="nm">"source"</span>: <span class="str">"./plugins/cc-toolkit"</span> },
+    { <span class="nm">"name"</span>: <span class="str">"research-toolkit"</span>, <span class="nm">"source"</span>: <span class="str">"./plugins/research-toolkit"</span> }
+    <span class="com">// … 14 plugins khác (pyright-lsp, typescript-lsp, security-guidance, langfuse, vercel-labs…)</span>
+  ] }</code>
+    </div>
+    <div class="callout reveal"><strong>Use case:</strong> "Em sưu tầm best plugins từ Anthropic + cộng đồng + vài plugin tự viết" — không fork, chỉ pin <code>ref</code>. Repo: <a href="https://github.com/vinhltt/agent-plugins" style="color:var(--accent2)">github.com/vinhltt/agent-plugins</a>.</div>
+  </div>
+</section>
+
+<!-- pavkit cohesive workflow toolkit -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">PATTERN 2 / 2</p>
+    <h2 class="slide__heading reveal"><code>pavkit</code> — cohesive workflow toolkit</h2>
+    <div class="reveal" style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+      <span style="background:var(--accent-dim);color:var(--accent2);padding:4px 10px;border-radius:4px;font-family:var(--font-mono);font-size:13px"><strong>5 plugin</strong></span>
+      <span style="background:var(--accent-dim);color:var(--accent2);padding:4px 10px;border-radius:4px;font-family:var(--font-mono);font-size:13px">v1.38.2</span>
+      <span style="background:var(--accent-dim);color:var(--accent2);padding:4px 10px;border-radius:4px;font-family:var(--font-mono);font-size:13px">100% local · co-evolve</span>
+      <span style="color:var(--text-dim);font-size:13px;align-self:center">← share <code>lib/</code>, sync version, test suite chung</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:16px;flex:1;min-height:0" class="reveal">
+      <div class="code-block">
+        <span class="code-block__filename">projects/pavkit/ — directory tree</span>
+<code>projects/pavkit/
+├── .claude-plugin/
+│   └── marketplace.json    <span class="com"># 5 plugin local</span>
+└── .specify/plugin-marketplaces/
+    ├── pav-speckit-core/        v1.7.1
+    │   ├── skills/      <span class="com">(22 skill)</span>
+    │   ├── hooks/       <span class="com">(PreToolUse, UserPromptSubmit)</span>
+    │   ├── lib/         <span class="com">(shared CommonJS)</span>
+    │   └── __tests__/
+    ├── pav-speckit-memory/      <span class="com">(skills + agents + scripts)</span>
+    ├── pav-speckit-test-api/    <span class="com">(API test workflow)</span>
+    ├── pav-speckit-utils/       <span class="com">(brainstorm, problem-solving)</span>
+    └── document-converter/      <span class="com">(xlsx-to-csv…)</span></code>
+      </div>
+      <div class="code-block">
+        <span class="code-block__filename">marketplace.json — strict mode, đồng bộ</span>
+<code>{ <span class="nm">"name"</span>: <span class="str">"pav-plugin-marketplace"</span>,
+  <span class="nm">"owner"</span>: { <span class="nm">"name"</span>: <span class="str">"PAV"</span> },
+  <span class="nm">"metadata"</span>: { <span class="nm">"version"</span>: <span class="str">"1.38.2"</span> },
+  <span class="nm">"plugins"</span>: [
+    { <span class="nm">"name"</span>: <span class="str">"pav-speckit-core"</span>,
+      <span class="nm">"source"</span>: <span class="str">"./.specify/.../pav-speckit-core"</span>,
+      <span class="nm">"strict"</span>: <span class="kw">true</span> },
+    { <span class="nm">"name"</span>: <span class="str">"pav-speckit-memory"</span>,    <span class="com">/* … */</span> },
+    { <span class="nm">"name"</span>: <span class="str">"pav-speckit-test-api"</span>,  <span class="com">/* … */</span> },
+    { <span class="nm">"name"</span>: <span class="str">"pav-speckit-utils"</span>,     <span class="com">/* … */</span> },
+    { <span class="nm">"name"</span>: <span class="str">"document-converter"</span>,    <span class="com">/* … */</span> }
+  ] }</code>
+      </div>
+    </div>
+    <div class="callout reveal" style="margin-top:12px"><strong>Use case:</strong> Team toolkit — 5 plugin <strong>cohesive</strong>, share <code>lib/context-builder.cjs</code> + <code>hook-logger.cjs</code>, version đồng bộ ở marketplace level (v1.38.2), <strong>chọn lọc</strong> được (cài <code>pav-speckit-core</code> riêng nếu chỉ cần workflow, thêm <code>test-api</code> sau).</div>
+  </div>
+</section>
+
+<!-- 2 patterns comparison -->
+<section class="slide">
+  <p class="slide__label reveal">SO SÁNH 2 PATTERN</p>
+  <h2 class="slide__heading reveal">Khi nào dùng cái nào</h2>
+  <div class="table-wrap reveal" style="flex:1; min-height:0;">
+    <table class="data-table">
+      <thead><tr><th></th><th><code>agent-plugins</code> (curated)</th><th><code>pavkit</code> (toolkit)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Plugin nguồn</strong></td><td>Mix own + git-subdir 3rd party</td><td>100% own, co-evolve</td></tr>
+        <tr><td><strong>Plugin có quan hệ?</strong></td><td>Không, độc lập</td><td>Có — share lib, workflow xuyên suốt</td></tr>
+        <tr><td><strong>Version cadence</strong></td><td>Per plugin riêng</td><td>Đồng bộ marketplace level</td></tr>
+        <tr><td><strong>Audience</strong></td><td>Cá nhân / sưu tầm</td><td>Team standardize</td></tr>
+        <tr><td><strong>Phù hợp khi</strong></td><td>Cần dùng 1 vài plugin cộng đồng</td><td>Build platform workflow của team</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout reveal" style="margin-top:14px;font-size:16px;line-height:1.6"><strong>💡 agent-plugins highlight — best-practice creator tooling từ Anthropic:</strong>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px">
+    <div>· <code>skill-creator</code> — tạo SKILL.md chuẩn (description nét, frontmatter đúng)<br>
+    · <code>plugin-dev</code> — full toolkit build plugin (skills cho hooks, MCP, commands)<br>
+    · <code>hookify</code> — analyze conversation → suggest custom hook</div>
+    <div>· <code>claude-code-setup</code> — scan codebase → recommend automations<br>
+    · <code>claude-md-management</code> — audit/maintain CLAUDE.md<br>
+    · <code>pr-review-toolkit</code> — multi-agent PR review pattern</div>
+  </div>
+  <div style="margin-top:10px">Cài qua <code>agent-plugins</code> = tận dụng best practices Anthropic blessed ngay, không cần tự research.</div></div>
+  <div class="code-block reveal" style="margin-top:12px;font-size:14px">
+<code><span class="com"># Pattern 1 — curated catalog (vd cài creator tooling)</span>
+/plugin marketplace add vinhltt/agent-plugins
+/plugin install skill-creator@agent-plugins-marketplace      <span class="com"># tạo skill chuẩn</span>
+/plugin install plugin-dev@agent-plugins-marketplace         <span class="com"># build plugin chuẩn</span>
+/plugin install hookify@agent-plugins-marketplace            <span class="com"># tạo hook chuẩn</span>
+
+<span class="com"># Pattern 2 — cohesive toolkit (5 plugin co-evolve)</span>
+/plugin marketplace add vinhltt/pavkit
+/plugin install pav-speckit-core@pav-plugin-marketplace      <span class="com"># core workflow</span>
+/plugin install pav-speckit-test-api@pav-plugin-marketplace  <span class="com"># thêm khi cần API test</span></code>
+  </div>
+  <div class="callout reveal"><strong>Analogy:</strong> agent-plugins = <em>bộ Lego rời + sách hướng dẫn build từng món</em> · Pavkit = <em>bộ Lego có sách hướng dẫn xây nhà cụ thể</em>. Cùng cơ chế <code>marketplace.json</code>, khác mục đích.</div>
+</section>
+
+<!-- Pavkit story -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">PAVKIT STORY</p>
+    <h2 class="slide__heading reveal">Hành trình: <em>fork → evolve → hiện tại</em></h2>
+    <div class="story-grid reveal">
+      <div class="story-phase">
+        <div class="story-phase__num">01</div>
+        <div class="story-phase__title">Fork từ Spec Kit (GitHub)</div>
+        <div class="story-phase__body">Bắt đầu là spec-driven workflow của GitHub (<code>github.com/github/spec-kit</code>). Commands base + skill structure cơ bản.</div>
+      </div>
+      <div class="story-phase">
+        <div class="story-phase__num">02</div>
+        <div class="story-phase__title">Evolve qua N tháng</div>
+        <div class="story-phase__body">Add Pavkit-specific rules: YAGNI/KISS/DRY, Vietnamese docs · Multi-phase plan structure (1 plan = folder + <code>phase-XX-*.md</code>) · <code>pav-implement-from-plan</code> workflow: implement → tester → reviewer subagent · Memory layer: <code>pav-memory-init</code>, <code>pav-memory-update</code>, <code>pav-memory-changelog</code> · UT backfill workflow.</div>
+      </div>
+      <div class="story-phase">
+        <div class="story-phase__num">03</div>
+        <div class="story-phase__title">Hiện tại — full workflow toolkit</div>
+        <div class="story-phase__body">1 marketplace <code>pav-plugin-marketplace</code> (v1.38.0) chứa <strong>5 plugins</strong>: core, memory, test-api, utils, document-converter · Hook governance (PreToolUse block <code>.env</code>, AskUserQuestion gate) · Plugin marketplace integration · Self-learning loop teaser (B3).</div>
+      </div>
+    </div>
+    <div class="callout reveal"><strong>Tinh thần:</strong> Pavkit không thay thế cách team đang làm — là layer <strong>trên</strong> Claude Code, làm workflow <em>explicit</em> + <em>shareable</em>.</div>
+  </div>
+</section>
+
+<!-- 37. Pavkit vượt Spec Kit -->
+<section class="slide">
+  <p class="slide__label reveal">DIFFERENTIATORS</p>
+  <h2 class="slide__heading reveal">Pavkit <em>vượt</em> Spec Kit ở đâu</h2>
+  <div class="table-wrap reveal" style="flex:1; min-height:0;">
+    <table class="data-table">
+      <tbody>
+        <tr><td><strong>1. Multi-phase plan</strong></td><td>1 plan = folder + <code>phase-XX-*.md</code> riêng → scale plan lớn (10+ tasks)</td></tr>
+        <tr><td><strong>2. Memory layer (<code>pav-memory-*</code>)</strong></td><td>Domain-based knowledge base · <code>pav-memory-changelog</code> log decisions · <code>pav-memory-query</code> retrieve cross-session</td></tr>
+        <tr><td><strong>3. UT backfill workflow</strong></td><td><code>pav-ut-backfill-{plan,impl,check-rules}</code> cho legacy code không có test</td></tr>
+        <tr><td><strong>4. Self-learning loop</strong></td><td>Langfuse trace → cluster lỗi → update memory/rule → AI tự <strong>học</strong> (B3 deep dive)</td></tr>
+        <tr><td><strong>5. Plugin split (5 plugins)</strong></td><td>Cherry-pick: core, hoặc thêm test-api khi cần → không bloat context</td></tr>
+        <tr><td><strong>6. Hook governance chặt</strong></td><td>PreToolUse block <code>.env</code>, force AskUserQuestion → security floor cao</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout reveal" style="margin-top:8px">3 điểm nhấn: <em>multi-phase plan</em> (không chìm trong 1 file 5000 dòng) · <em>memory layer</em> (context persist cross-session) · <em>self-learning loop</em> (B3 deep dive).</div>
+</section>
+
+<!-- 37. Summary · Key takeaways + install guide -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">SUMMARY · KEY TAKEAWAYS + INSTALL GUIDE</p>
+    <h2 class="slide__heading reveal">Recap + cần cài gì để start <span style="color:var(--accent)">đúng best practice</span></h2>
+    <div class="two-col reveal">
+      <div class="two-col__panel two-col__panel--pos">
+        <h3>Key takeaways · ghi nhớ</h3>
+        <ul style="font-size:13px;line-height:1.55">
+          <li><strong>9 features</strong> — CLAUDE.md/Rules là <em>project memory</em> · Skills/Commands/MCP/Subagents/Hooks là <em>pluggable</em></li>
+          <li><strong>Rule = Instruction = Cursor Rule</strong> — concept chung, khác convention</li>
+          <li><strong>⭐ Skill ≠ chỉ prompt</strong> — có thể chứa <code>scripts/</code> execute hành động cụ thể trong workflow → <strong>kiểm soát + điều chỉnh hành vi agent</strong> theo event/condition runtime, không chỉ cung cấp thông tin</li>
+          <li><strong>SKILL.md frontmatter</strong> — <code>description</code> là chìa khoá auto-trigger; <code>!`shell`</code> = dynamic context injection</li>
+          <li><strong>Subagent</strong> — context độc lập với main agent → giảm overhead context window khi giao task tốn nhiều token (research, scout, large refactor)</li>
+          <li><strong>Hook 3 mức</strong> — Mức 2 (block) + Mức 3 (compose) là moat của Claude Code</li>
+          <li><strong>2 marketplace pattern</strong> — curated (agent-plugins) vs cohesive (Pavkit)</li>
+          <li><strong>Open ecosystem</strong> — chạy được Ollama/OpenRouter/Kimi/MiniMax/DeepSeek</li>
+          <li><strong>Observability</strong> — Langfuse qua Stop hook (B3 deep)</li>
+        </ul>
+      </div>
+      <div class="two-col__panel two-col__panel--pos">
+        <h3>Cần cài để start (sequence đúng)</h3>
+        <div class="code-block" style="margin:0;font-size:13.5px;line-height:1.55">
+<code><span class="com"># Step 1 — Marketplace creator tooling (Anthropic)</span>
+/plugin marketplace add vinhltt/agent-plugins
+/plugin install skill-creator@agent-plugins-marketplace
+/plugin install claude-code-setup@agent-plugins-marketplace
+/plugin install claude-md-management@agent-plugins-marketplace
+
+<span class="com"># Step 2 — Optional advanced</span>
+/plugin install plugin-dev@agent-plugins-marketplace
+/plugin install hookify@agent-plugins-marketplace
+/plugin install pr-review-toolkit@agent-plugins-marketplace
+
+<span class="com"># Step 3 — Workflow toolkit (Pavkit)</span>
+/plugin marketplace add vinhltt/pavkit
+/plugin install pav-speckit-core@pav-plugin-marketplace
+
+<span class="com"># Step 4 — Observability (optional)</span>
+<span class="com"># Setup Langfuse + register hook</span>
+<span class="com"># langfuse.com/integrations/other/claude-code</span></code>
+        </div>
+      </div>
+    </div>
+    <div class="callout reveal" style="margin-top:12px;font-size:16px;line-height:1.7"><strong style="font-size:17px">Best practice quick checklist:</strong>
+      <ul style="margin:8px 0 0 0;padding-left:22px">
+        <li>✓ <code>description</code> SKILL.md phải nét — chìa khoá auto-trigger</li>
+        <li>✓ <code>tools:</code> whitelist cho subagent cần restrict (security/scope)</li>
+        <li>✓ Hook Mức 2-3 cho security/governance — không phụ thuộc AI nhớ</li>
+        <li>✓ Rules với <code>paths</code> frontmatter cho modular scope</li>
+        <li>✓ <code>CLAUDE.md</code> &lt;200 dòng, dùng <code>@import</code> để compose</li>
+        <li>✓ Plugin chỉ đóng gói <strong>behavior</strong> (skills · commands · agents · hooks · MCP) — <strong>KHÔNG</strong> package được CLAUDE.md hay Rules (đó là project memory, viết riêng cho mỗi project)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 38. End-to-end flow -->
+<section class="slide">
+  <p class="slide__label reveal">END-TO-END FLOW</p>
+  <h2 class="slide__heading reveal">6 phase × 1 command Pavkit</h2>
+  <div class="mermaid-wrap reveal" style="flex:1; min-height:0; max-height:70vh">
+<pre class="mermaid">
+flowchart LR
+  subgraph IDEA["1 Idea"]
+    A[User request]
+  end
+  subgraph DESIGN["2 Design"]
+    B[pav-specify]
+    BC[pav-clarify]
+    C[pav-plan]
+  end
+  subgraph IMPL["3 Implement"]
+    D[pav-implement-from-plan]
+    E["subagents:<br/>researcher → planner → tester"]
+  end
+  subgraph QA["4 Review"]
+    F["code-review + pav-analyze"]
+    G[adversarial review]
+  end
+  subgraph DEPLOY["5 Ship"]
+    H[git-manager]
+    I["test + commit<br/>+ gh pr create"]
+  end
+  subgraph LEARN["6 Learn"]
+    J["pav-memory-changelog<br/>log decisions"]
+    K["self-learning<br/>update skill/rule/agent"]
+  end
+  A --> B --> BC --> C
+  C --> D --> E
+  E --> F --> G
+  G --> H --> I
+  I --> J --> K
+  K -.feedback.-> A
+</pre>
+  </div>
+  <div class="callout reveal" style="margin-top:8px"><strong>Learn</strong> loop ngược về <strong>Idea</strong> = compound effect. Mỗi task xong, kiến thức persist sang task sau.</div>
+</section>
+
+<!-- 39. Demo overview -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">DEMO TASK</p>
+    <h2 class="slide__heading reveal">Add user-profile API <em>end-to-end</em></h2>
+    <p class="slide__body reveal"><strong>Task chọn:</strong> "Add API endpoint <code>/api/user-profile</code> + test + commit + PR" · 4 segments × ~2-2.5 phút</p>
+    <div class="table-wrap reveal">
+      <table class="data-table">
+        <thead><tr><th>Segment</th><th>Pavkit step</th><th>Highlight</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1</strong></td><td><code>pav-plan</code></td><td>Researcher + planner subagent → multi-phase plan</td></tr>
+          <tr><td><strong>2</strong></td><td><code>pav-implement-from-plan</code></td><td>Implement file by file + tester loop</td></tr>
+          <tr><td><strong>3</strong></td><td><code>pav-analyze</code></td><td>Adversarial review + edge case detection</td></tr>
+          <tr><td><strong>4</strong></td><td>git-manager + <code>gh</code> CLI</td><td>Test + conventional commit + <code>gh pr create</code> (composition, không phải 1 skill)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout reveal"><strong>Pre-recorded</strong> — không live demo (giữ timing). Pause + comment giữa segments.</div>
+  </div>
+</section>
+
+<!-- 40. Demo segment 1 -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">DEMO SEGMENT 1 / 4</p>
+    <h2 class="slide__heading reveal"><code>pav-plan</code> · researcher + planner subagent</h2>
+    <div class="segment reveal">
+      <div class="segment__num">01</div>
+      <div class="segment__body">
+        <div class="meta">~2 PHÚT · pav-plan add user-profile API</div>
+        <video src="../videos/demo-01-plan.mp4" controls preload="metadata" style="width:100%;max-width:720px;border-radius:8px;border:1px solid var(--border);background:var(--code-bg);margin-bottom:12px"></video>
+        <div class="video-stub">▶ videos/demo-01-plan.mp4 (record pending — fallback nếu chưa có MP4)</div>
+        <div class="desc">
+          <strong>Tua điểm xem:</strong>
+          <ul style="list-style:none;padding:0;margin-top:8px">
+            <li style="padding:4px 0 4px 18px;position:relative">◆ Hook <code>UserPromptSubmit</code> inject context (date, OS, plan path)</li>
+            <li style="padding:4px 0 4px 18px;position:relative">◆ Spawn <strong>researcher</strong> subagent → search docs context7</li>
+            <li style="padding:4px 0 4px 18px;position:relative">◆ Spawn <strong>planner</strong> subagent → tổng hợp multi-phase plan</li>
+            <li style="padding:4px 0 4px 18px;position:relative">◆ User review <strong>trước khi</strong> approve</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 41. Demo segment 2 -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">DEMO SEGMENT 2 / 4</p>
+    <h2 class="slide__heading reveal"><code>pav-implement-from-plan</code> · đi qua từng phase</h2>
+    <div class="segment reveal">
+      <div class="segment__num">02</div>
+      <div class="segment__body">
+        <div class="meta">~2.5 PHÚT · phase-01 setup → phase-02 endpoint → phase-03 test</div>
+        <video src="../videos/demo-02-implement.mp4" controls preload="metadata" style="width:100%;max-width:720px;border-radius:8px;border:1px solid var(--border);background:var(--code-bg);margin-bottom:12px"></video>
+        <div class="video-stub">▶ videos/demo-02-implement.mp4 (record pending — fallback nếu chưa có MP4)</div>
+        <div class="desc">
+          <strong>Tua điểm xem:</strong>
+          <ul style="list-style:none;padding:0;margin-top:8px">
+            <li style="padding:4px 0 4px 18px;position:relative">◆ <code>TaskCreate</code> tracking từng task</li>
+            <li style="padding:4px 0 4px 18px;position:relative">◆ Edit file by file (surgical changes)</li>
+            <li style="padding:4px 0 4px 18px;position:relative">◆ Spawn <strong>tester</strong> subagent → run pytest, return <code>DONE_WITH_CONCERNS</code> (coverage threshold, edge case missing, …)</li>
+            <li style="padding:4px 0 4px 18px;position:relative">◆ Auto fix concerns trước khi declare <code>DONE</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 42. Demo segment 3 -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">DEMO SEGMENT 3 / 4</p>
+    <h2 class="slide__heading reveal"><code>pav-analyze</code> · adversarial review</h2>
+    <div class="segment reveal">
+      <div class="segment__num">03</div>
+      <div class="segment__body">
+        <div class="meta">~2.5 PHÚT · pav-analyze · scout-based edge case detection</div>
+        <video src="../videos/demo-03-review.mp4" controls preload="metadata" style="width:100%;max-width:720px;border-radius:8px;border:1px solid var(--border);background:var(--code-bg);margin-bottom:12px"></video>
+        <div class="video-stub">▶ videos/demo-03-review.mp4 (record pending — fallback nếu chưa có MP4)</div>
+        <div class="desc">
+          <strong>Tua điểm xem:</strong>
+          <ul style="list-style:none;padding:0;margin-top:8px">
+            <li style="padding:4px 0 4px 18px;position:relative">◆ <strong>code-reviewer</strong> subagent với scout integration</li>
+            <li style="padding:4px 0 4px 18px;position:relative">◆ Output report: critical / minor / nitpick categorized</li>
+            <li style="padding:4px 0 4px 18px;position:relative">◆ User decide per item — fix critical trước khi ship</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 43. Demo segment 4 -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">DEMO SEGMENT 4 / 4</p>
+    <h2 class="slide__heading reveal">Test + commit + PR · git-manager + <code>gh</code> CLI <em>composition</em></h2>
+    <div class="segment reveal">
+      <div class="segment__num">04</div>
+      <div class="segment__body">
+        <div class="meta">~2.5 PHÚT · git-manager subagent + gh CLI (không phải 1 skill, là composition)</div>
+        <video src="../videos/demo-04-ship.mp4" controls preload="metadata" style="width:100%;max-width:720px;border-radius:8px;border:1px solid var(--border);background:var(--code-bg);margin-bottom:12px"></video>
+        <div class="video-stub">▶ videos/demo-04-ship.mp4 (record pending — fallback nếu chưa có MP4)</div>
+        <div class="desc">
+          <strong>Tua điểm xem:</strong>
+          <ul style="list-style:none;padding:0;margin-top:8px">
+            <li style="padding:4px 0 4px 18px;position:relative">◆ Pre-flight test → conventional commit (no AI references) — qua <code>git-manager</code> subagent</li>
+            <li style="padding:4px 0 4px 18px;position:relative">◆ Push → <code>gh pr create</code></li>
+            <li style="padding:4px 0 4px 18px;position:relative">◆ PR body auto từ commit history · Output: PR URL</li>
+            <li style="padding:4px 0 4px 18px;position:relative">◆ <strong>Đây là composition</strong> — không có 1 magic command, mà compose subagent + CLI tool. Pattern này tái sử dụng trong nhiều Pavkit workflow.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="callout reveal"><strong>Closure:</strong> End-to-end task xong trong ~10 phút real time. <em>Trước Pavkit, task này 1-2h.</em></div>
+  </div>
+</section>
+
+<!-- 44. Discussion + Teaser -->
+<section class="slide slide--content">
+  <div class="slide__inner">
+    <p class="slide__label reveal">MỞ THẢO LUẬN · 35'</p>
+    <h2 class="slide__heading reveal">Discussion prompts + Teaser <em>B3</em></h2>
+    <div class="reveal" style="display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3vw,40px);align-items:start">
+      <div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent);letter-spacing:1.5px;margin-bottom:12px">DISCUSSION PROMPTS</div>
+        <div class="discuss">
+          <div class="discuss__item"><span><strong>Workflow team mình hiện tại</strong> trông như thế nào? Pain point lớn nhất?</span></div>
+          <div class="discuss__item"><span>Có <strong>thao tác lặp lại</strong> mà chưa biến thành command/skill?</span></div>
+          <div class="discuss__item"><span>Phần nào của Pavkit <strong>muốn dùng ngay</strong> vào dự án mình?</span></div>
+          <div class="discuss__item"><span>Phần nào <strong>không phù hợp</strong> team mình? Lý do?</span></div>
+          <div class="discuss__item"><span>Câu hỏi mở — bất cứ gì về workflow + Claude Code</span></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent);letter-spacing:1.5px;margin-bottom:12px">TEASER · SESSION 3</div>
+        <div style="background:var(--surface2);border-left:3px solid var(--accent);border-radius:6px;padding:18px 22px">
+          <ul style="list-style:none;padding:0;margin:0">
+            <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:15px;line-height:1.6">◆ Self-learning loop với <strong>Langfuse</strong>: AI tự học từ lỗi cũ qua trace → cluster</li>
+            <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:15px;line-height:1.6">◆ Misconception: phải mua Anthropic sub? — provider matrix (Sonnet/Haiku/GPT-4/Gemini/Ollama)</li>
+            <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:15px;line-height:1.6">◆ Demo: setup OpenRouter + cost diff</li>
+            <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:15px;line-height:1.6">◆ Limitation tool use với non-Anthropic</li>
+            <li style="padding:6px 0 6px 18px;position:relative;color:var(--text-dim);font-size:15px;line-height:1.6">◆ 3 takeaways + action items</li>
+          </ul>
+        </div>
+        <div class="callout reveal" style="margin-top:16px"><strong>Action item B2:</strong> pick 1 command Pavkit thử trong tuần. Báo cáo Slack channel (TBA).</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    look: 'classic',
+    themeVariables: {
+      primaryColor: isDark ? '#162438' : '#e8eef4',
+      primaryBorderColor: isDark ? '#4a90d9' : '#1a5fa8',
+      primaryTextColor: isDark ? '#c8d8e8' : '#1a2a3a',
+      secondaryColor: isDark ? '#1a2c44' : '#fafcfe',
+      secondaryBorderColor: isDark ? '#d4a73a' : '#b8860b',
+      secondaryTextColor: isDark ? '#c8d8e8' : '#1a2a3a',
+      tertiaryColor: isDark ? '#111d2e' : '#ffffff',
+      tertiaryBorderColor: isDark ? '#34d399' : '#0d7a3e',
+      tertiaryTextColor: isDark ? '#c8d8e8' : '#1a2a3a',
+      lineColor: isDark ? '#607080' : '#5a7090',
+      fontSize: '14px',
+      fontFamily: "'DM Sans', system-ui, sans-serif",
+      noteBkgColor: isDark ? '#162438' : '#fefce8',
+      noteTextColor: isDark ? '#c8d8e8' : '#1a2a3a',
+      noteBorderColor: isDark ? '#d4a73a' : '#b8860b'
+    }
+  });
+  // Wait for custom fonts before rendering — avoids subgraph label clipping
+  // (Mermaid measures with fallback font, then renders with custom font)
+  const fontsReady = (document.fonts && document.fonts.ready) || Promise.resolve();
+  window.__mermaidReady = fontsReady
+    .catch(function() { return null; })
+    .then(function() { return mermaid.run(); })
+    .catch(function(err) { console.warn('Mermaid render error:', err); });
+</script>
+
+<script>
+(function() {
+  var toggle = document.getElementById('themeToggle');
+  var saved = localStorage.getItem('theme');
+  var initial = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', initial);
+  toggle.textContent = initial === 'dark' ? '☀' : '☾';
+  toggle.addEventListener('click', function() {
+    var current = document.documentElement.getAttribute('data-theme');
+    var next = current === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    toggle.textContent = next === 'dark' ? '☀' : '☾';
+  });
+})();
+
+function autoFit() {
+  document.querySelectorAll('.mermaid svg').forEach(function(svg) {
+    svg.removeAttribute('height');
+    svg.style.width = '100%';
+    svg.style.maxWidth = '100%';
+    svg.style.height = 'auto';
+  });
+}
+
+class SlideEngine {
+  constructor() {
+    this.deck = document.querySelector('.deck');
+    this.slides = [].slice.call(document.querySelectorAll('.slide'));
+    this.current = 0;
+    this.total = this.slides.length;
+    this.buildChrome();
+    this.bindEvents();
+    this.observe();
+    this.update();
+  }
+  buildChrome() {
+    var bar = document.createElement('div'); bar.className = 'deck-progress';
+    document.body.appendChild(bar); this.bar = bar;
+    var dots = document.createElement('div'); dots.className = 'deck-dots';
+    var self = this;
+    this.slides.forEach(function(_, i) {
+      var d = document.createElement('button'); d.className = 'deck-dot';
+      d.title = 'Slide ' + (i + 1);
+      d.textContent = String(i + 1);
+      d.onclick = function() { self.goTo(i); };
+      dots.appendChild(d);
+    });
+    document.body.appendChild(dots);
+    this.dots = [].slice.call(dots.children);
+    var ctr = document.createElement('div'); ctr.className = 'deck-counter';
+    document.body.appendChild(ctr); this.counter = ctr;
+    var hints = document.createElement('div'); hints.className = 'deck-hints';
+    hints.textContent = '← → or scroll to navigate';
+    document.body.appendChild(hints);
+    this.hints = hints;
+    this.hintTimer = setTimeout(function() { hints.classList.add('faded'); }, 4000);
+  }
+  bindEvents() {
+    var self = this;
+    document.addEventListener('keydown', function(e) {
+      if (e.target.closest('input, textarea, [contenteditable]')) return;
+      if (['ArrowDown', 'ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); self.next(); }
+      else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); self.prev(); }
+      else if (e.key === 'Home') { e.preventDefault(); self.goTo(0); }
+      else if (e.key === 'End') { e.preventDefault(); self.goTo(self.total - 1); }
+      self.fadeHints();
+    });
+    var touchY;
+    this.deck.addEventListener('touchstart', function(e) { touchY = e.touches[0].clientY; }, { passive: true });
+    this.deck.addEventListener('touchend', function(e) {
+      var dy = touchY - e.changedTouches[0].clientY;
+      if (Math.abs(dy) > 50) { dy > 0 ? self.next() : self.prev(); }
+    });
+  }
+  observe() {
+    var self = this;
+    var obs = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          self.current = self.slides.indexOf(entry.target);
+          self.update();
+        }
+      });
+    }, { threshold: 0.5 });
+    this.slides.forEach(function(s) { obs.observe(s); });
+  }
+  goTo(i) { this.slides[Math.max(0, Math.min(i, this.total - 1))].scrollIntoView({ behavior: 'smooth' }); }
+  next() { if (this.current < this.total - 1) this.goTo(this.current + 1); }
+  prev() { if (this.current > 0) this.goTo(this.current - 1); }
+  update() {
+    this.bar.style.width = ((this.current + 1) / this.total * 100) + '%';
+    var self = this;
+    this.dots.forEach(function(d, i) { d.classList.toggle('active', i === self.current); });
+    while (this.counter.firstChild) this.counter.removeChild(this.counter.firstChild);
+    var cur = document.createElement('span');
+    cur.className = 'deck-counter__current';
+    cur.textContent = String(this.current + 1);
+    this.counter.appendChild(cur);
+    this.counter.appendChild(document.createTextNode(' / ' + this.total));
+  }
+  fadeHints() { clearTimeout(this.hintTimer); this.hints.classList.add('faded'); }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  Promise.resolve(window.__mermaidReady).then(function() {
+    autoFit();
+    new SlideEngine();
+  });
+});
+</script>
+
+</body>
+</html>

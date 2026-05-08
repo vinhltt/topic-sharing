@@ -1,0 +1,44 @@
+%% Mermaid source — Slide 10 of B2: End-to-end Pavkit flow
+flowchart LR
+  subgraph IDEA["1. Idea"]
+    A[User request]
+  end
+  subgraph DESIGN["2. Design"]
+    B[pav-specify]
+    C[pav-plan]
+  end
+  subgraph IMPL["3. Implement"]
+    D[pav-implement-from-plan]
+    E[subagents:<br/>researcher → planner → tester]
+  end
+  subgraph QA["4. Review"]
+    F[pav-analyze]
+    G[adversarial review]
+  end
+  subgraph DEPLOY["5. Ship"]
+    H[ship workflow]
+    I[test + commit + PR]
+  end
+  subgraph LEARN["6. Learn"]
+    J[journal entry]
+    K[sprint retro]
+  end
+  A --> B --> C
+  C --> D --> E
+  E --> F --> G
+  G --> H --> I
+  I --> J --> K
+  K -.feedback loop.-> A
+
+  classDef phaseIdea fill:#FEF3F2,stroke:#FF6B6B
+  classDef phaseDesign fill:#F5F3FF,stroke:#6E56CF
+  classDef phaseImpl fill:#ECFDF5,stroke:#10B981
+  classDef phaseQA fill:#FEF3C7,stroke:#F59E0B
+  classDef phaseDeploy fill:#ECFEFF,stroke:#06B6D4
+  classDef phaseLearn fill:#FAE8FF,stroke:#A855F7
+  class A phaseIdea
+  class B,C phaseDesign
+  class D,E phaseImpl
+  class F,G phaseQA
+  class H,I phaseDeploy
+  class J,K phaseLearn
