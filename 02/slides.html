@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Topic Sharing 02 — Skill & Subagent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+:root {
+  --font-serif: 'Lora', 'Noto Serif', Georgia, serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', monospace;
+  --bg: #0f1729;
+  --surface: #162040;
+  --surface2: #1d2b52;
+  --surface-elevated: #243362;
+  --border: rgba(200, 180, 140, 0.10);
+  --border-bright: rgba(200, 180, 140, 0.22);
+  --text: #ece7d8;
+  --text-dim: #9a9484;
+  --accent: #d4a73a;
+  --accent-bright: #e8bd4a;
+  --accent-dim: rgba(212, 167, 58, 0.12);
+  --teal: #5ab8a8;
+  --teal-dim: rgba(90, 184, 168, 0.14);
+  --rose: #d97278;
+  --rose-dim: rgba(217, 114, 120, 0.12);
+  --code-bg: #0a0f1e;
+  --code-text: #d4d0c4;
+}
+[data-theme="light"] {
+  --bg: #faf8f2;
+  --surface: #ffffff;
+  --surface2: #f5f0e6;
+  --surface-elevated: #fffdf5;
+  --border: rgba(30, 30, 50, 0.10);
+  --border-bright: rgba(30, 30, 50, 0.22);
+  --text: #1a1814;
+  --text-dim: #7a7468;
+  --accent: #b8860b;
+  --accent-bright: #d4a73a;
+  --accent-dim: rgba(184, 134, 11, 0.10);
+  --teal: #2a8678;
+  --teal-dim: rgba(42, 134, 120, 0.10);
+  --rose: #a04048;
+  --rose-dim: rgba(160, 64, 72, 0.10);
+  --code-bg: #2a2520;
+  --code-text: #e8e4d8;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+body {
+  background-image: radial-gradient(ellipse at 50% 0%, var(--accent-dim) 0%, transparent 55%);
+}
+
+/* THEME TOGGLE */
+.theme-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 300;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-dim);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: background 0.15s, color 0.15s;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10);
+}
+.theme-toggle:hover { background: var(--surface2); color: var(--text); }
+
+/* DECK */
+.deck {
+  height: 100dvh;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+.slide {
+  height: 100dvh;
+  scroll-snap-align: start;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(40px, 6vh, 80px) clamp(40px, 8vw, 120px);
+  isolation: isolate;
+  opacity: 0;
+  transform: translateY(40px) scale(0.98);
+  transition:
+    opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.slide.visible {
+  opacity: 1;
+  transform: none;
+}
+
+.slide:nth-child(odd) {
+  background-image: radial-gradient(ellipse at 20% 80%, var(--accent-dim) 0%, transparent 50%);
+}
+.slide:nth-child(even) {
+  background-image: radial-gradient(ellipse at 80% 20%, var(--accent-dim) 0%, transparent 50%);
+}
+
+.slide .reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.slide.visible .reveal { opacity: 1; transform: none; }
+.slide.visible .reveal:nth-child(1) { transition-delay: 0.1s; }
+.slide.visible .reveal:nth-child(2) { transition-delay: 0.2s; }
+.slide.visible .reveal:nth-child(3) { transition-delay: 0.3s; }
+.slide.visible .reveal:nth-child(4) { transition-delay: 0.4s; }
+.slide.visible .reveal:nth-child(5) { transition-delay: 0.5s; }
+.slide.visible .reveal:nth-child(6) { transition-delay: 0.6s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide .reveal {
+    opacity: 1 !important; transform: none !important; transition: none !important;
+  }
+}
+
+/* TYPOGRAPHY */
+.slide__display {
+  font-family: var(--font-serif);
+  font-size: clamp(48px, 9vw, 108px);
+  font-weight: 400;
+  letter-spacing: -2px;
+  line-height: 0.98;
+  text-wrap: balance;
+  margin: 0;
+  color: var(--text);
+}
+.slide__display em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.slide__heading {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 5.5vw, 56px);
+  font-weight: 400;
+  letter-spacing: -0.8px;
+  line-height: 1.05;
+  text-wrap: balance;
+  margin: 0 0 clamp(12px, 2vh, 24px);
+  color: var(--text);
+}
+.slide__heading em { font-style: italic; color: var(--accent); }
+
+.slide__body {
+  font-size: clamp(16px, 2.1vw, 22px);
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--text-dim);
+}
+
+.slide__label {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.2vw, 13px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.slide__label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.slide__subtitle {
+  font-family: var(--font-mono);
+  font-size: clamp(13px, 1.6vw, 18px);
+  color: var(--text-dim);
+  letter-spacing: 0.3px;
+  margin: clamp(16px, 2.5vh, 28px) 0 0;
+}
+
+.slide__kicker {
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 1.3vw, 14px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2.5px;
+  color: var(--accent);
+  margin: 0 0 clamp(20px, 3vh, 36px);
+}
+
+/* SLIDE TYPES */
+.slide--title {
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+}
+.slide--title .slide__display { max-width: 18ch; }
+
+/* SECTION DIVIDER NUMBER */
+.slide__number {
+  font-family: var(--font-serif);
+  font-size: clamp(120px, 26vw, 320px);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 0.85;
+  opacity: 0.07;
+  position: absolute;
+  top: 50%;
+  right: 8%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--accent);
+  z-index: 0;
+}
+
+.slide__content {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+}
+
+/* CONTENT BULLETS */
+.slide__bullets {
+  list-style: none;
+  padding: 0;
+  margin: clamp(16px, 2.5vh, 28px) 0 0;
+}
+.slide__bullets > li {
+  padding: clamp(8px, 1.3vh, 14px) 0 clamp(8px, 1.3vh, 14px) 28px;
+  position: relative;
+  font-size: clamp(15px, 1.9vw, 21px);
+  line-height: 1.55;
+  color: var(--text);
+}
+.slide__bullets > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: clamp(20px, 2.6vh, 28px);
+  width: 14px;
+  height: 1px;
+  background: var(--accent);
+}
+.slide__bullets > li strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+.slide__bullets > li code,
+.code-inline {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1px 7px;
+  border-radius: 4px;
+  color: var(--accent-bright);
+}
+
+/* SPLIT */
+.slide__split {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+.slide__split--narrow { grid-template-columns: 1.4fr 1fr; }
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: clamp(18px, 2.6vh, 28px) clamp(20px, 2.4vw, 32px);
+}
+.card--elevated {
+  background: var(--surface-elevated);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05);
+  border-color: var(--border-bright);
+}
+.card--accent {
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
+  border-color: color-mix(in srgb, var(--border) 30%, var(--accent) 70%);
+}
+
+.card__label {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.2vw, 12px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+  color: var(--text-dim);
+  margin: 0 0 clamp(8px, 1.2vh, 12px);
+}
+.card__title {
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 2.6vw, 30px);
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 0 0 clamp(8px, 1.2vh, 14px);
+  color: var(--text);
+}
+.card__body {
+  font-size: clamp(14px, 1.7vw, 18px);
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+/* DEMO VIDEO CARD */
+.demo-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: clamp(16px, 2.4vh, 24px) clamp(18px, 2.2vw, 28px);
+  position: relative;
+  overflow: hidden;
+}
+.demo-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--accent);
+}
+.demo-card__file {
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 1.25vw, 14px);
+  color: var(--text-dim);
+  word-break: break-all;
+  margin-bottom: clamp(8px, 1.2vh, 14px);
+  padding-bottom: clamp(8px, 1.2vh, 12px);
+  border-bottom: 1px dashed var(--border);
+}
+.demo-card__cues {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1vh, 12px);
+}
+.demo-card__cues li {
+  font-size: clamp(13px, 1.6vw, 17px);
+  line-height: 1.5;
+  color: var(--text);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cue-time {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--accent-dim);
+  color: var(--accent-bright);
+  padding: 2px 9px;
+  border-radius: 4px;
+  font-weight: 600;
+  flex-shrink: 0;
+  border: 1px solid var(--border-bright);
+}
+
+/* COMPARE BAR (inline before/after under demo) */
+.compare-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  gap: clamp(8px, 1vw, 14px);
+  margin-top: clamp(8px, 1.2vh, 14px);
+  padding-top: clamp(8px, 1.2vh, 14px);
+  border-top: 1px dashed var(--border);
+  position: relative;
+}
+.compare-bar__side {
+  border-radius: 10px;
+  padding: clamp(8px, 1.4vh, 14px) clamp(10px, 1.4vw, 16px);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.compare-bar__side--bad {
+  border-color: color-mix(in srgb, var(--border) 40%, var(--rose) 60%);
+  background: color-mix(in srgb, var(--surface) 88%, var(--rose) 12%);
+}
+.compare-bar__side--good {
+  border-color: color-mix(in srgb, var(--border) 40%, var(--teal) 60%);
+  background: color-mix(in srgb, var(--surface) 86%, var(--teal) 14%);
+}
+.compare-bar__label {
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 1.05vw, 11px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+.compare-bar__side--bad .compare-bar__label { color: var(--rose); }
+.compare-bar__side--good .compare-bar__label { color: var(--teal); }
+.compare-bar__val {
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 4.2vw, 46px);
+  font-weight: 400;
+  letter-spacing: -1px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.compare-bar__side--bad .compare-bar__val { color: var(--rose); }
+.compare-bar__side--good .compare-bar__val { color: var(--teal); }
+.compare-bar__sub {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.15vw, 12px);
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+.compare-bar__arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: clamp(20px, 2.5vw, 28px);
+  color: var(--accent);
+  font-weight: 600;
+}
+.compare-bar__delta {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 1.3vw, 14px);
+  color: var(--accent-bright);
+  background: var(--accent-dim);
+  border: 1px solid var(--border-bright);
+  border-radius: 999px;
+  padding: 4px 14px;
+  justify-self: center;
+  margin-top: 4px;
+}
+.compare-bar__delta strong { color: var(--accent); }
+
+/* KPI */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(clamp(140px, 18vw, 200px), 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  margin-top: clamp(16px, 2.5vh, 28px);
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: clamp(14px, 2.2vh, 24px) clamp(16px, 2vw, 22px);
+  position: relative;
+  overflow: hidden;
+}
+.kpi--good { border-color: color-mix(in srgb, var(--border) 40%, var(--teal) 60%); }
+.kpi--bad { border-color: color-mix(in srgb, var(--border) 40%, var(--rose) 60%); }
+.kpi__val {
+  font-family: var(--font-serif);
+  font-size: clamp(36px, 5.5vw, 62px);
+  font-weight: 400;
+  letter-spacing: -1.5px;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.kpi--good .kpi__val { color: var(--teal); }
+.kpi--bad .kpi__val { color: var(--rose); }
+.kpi__label {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.15vw, 13px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: var(--text-dim);
+  margin-top: clamp(6px, 1vh, 10px);
+}
+.kpi__delta {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.1vw, 12px);
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+/* DIAGRAM (simple ASCII-style cards) */
+.flow {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.4vw, 18px);
+  flex-wrap: wrap;
+  margin-top: clamp(16px, 2.5vh, 28px);
+}
+.flow__node {
+  flex: 1;
+  min-width: 140px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-bright);
+  border-radius: 10px;
+  padding: clamp(12px, 1.8vh, 18px) clamp(12px, 1.5vw, 18px);
+  text-align: center;
+}
+.flow__node--main {
+  background: color-mix(in srgb, var(--surface) 80%, var(--accent) 20%);
+  border-color: var(--accent);
+}
+.flow__node-label {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.1vw, 12px);
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+.flow__node-title {
+  font-family: var(--font-serif);
+  font-size: clamp(16px, 2vw, 22px);
+  color: var(--text);
+  margin-top: 4px;
+}
+.flow__arrow {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: clamp(16px, 2vw, 22px);
+  opacity: 0.6;
+}
+
+/* NAV CHROME */
+.deck-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--accent);
+  z-index: 200;
+  transition: width 0.3s ease;
+  pointer-events: none;
+  width: 0;
+}
+.deck-dots {
+  position: fixed;
+  right: clamp(12px, 2vw, 24px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  z-index: 200;
+  background: color-mix(in srgb, var(--bg) 60%, transparent 40%);
+  padding: 8px 7px;
+  border-radius: 20px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.deck-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  opacity: 0.55;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.deck-dot:hover {
+  opacity: 1;
+  background: var(--surface2);
+  color: var(--text);
+}
+.deck-dot.active {
+  opacity: 1;
+  transform: scale(1.18);
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+}
+.deck-counter {
+  position: fixed;
+  bottom: clamp(12px, 2vh, 20px);
+  right: clamp(12px, 2vw, 24px);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  z-index: 200;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--bg) 60%, transparent 40%);
+  padding: 5px 10px;
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+}
+.deck-hints {
+  position: fixed;
+  bottom: clamp(12px, 2vh, 20px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  opacity: 0.6;
+  z-index: 200;
+  transition: opacity 0.5s ease;
+  white-space: nowrap;
+  letter-spacing: 0.5px;
+}
+.deck-hints.faded { opacity: 0; pointer-events: none; }
+
+/* FOOTER META */
+.meta {
+  position: absolute;
+  bottom: clamp(20px, 3vh, 36px);
+  left: clamp(40px, 8vw, 120px);
+  right: clamp(40px, 8vw, 120px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.1vw, 12px);
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  z-index: 1;
+}
+.meta__rule {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+  margin: 0 16px;
+}
+
+/* TAKEAWAY LIST */
+.takeaway {
+  counter-reset: takeaway;
+  list-style: none;
+  padding: 0;
+  margin: clamp(16px, 2.5vh, 28px) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2vh, 22px);
+}
+.takeaway li {
+  counter-increment: takeaway;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: clamp(16px, 2.5vw, 28px);
+  align-items: baseline;
+}
+.takeaway li::before {
+  content: counter(takeaway, decimal-leading-zero);
+  font-family: var(--font-serif);
+  font-size: clamp(40px, 5.5vw, 64px);
+  font-style: italic;
+  color: var(--accent);
+  line-height: 0.9;
+  font-weight: 400;
+}
+.takeaway__text {
+  font-size: clamp(14px, 1.85vw, 20px);
+  line-height: 1.5;
+  color: var(--text);
+}
+.takeaway__text strong { color: var(--accent); font-weight: 600; }
+
+/* PILL */
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: clamp(12px, 2vh, 20px);
+}
+.pill {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.15vw, 12px);
+  padding: 5px 11px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+.pill--accent {
+  background: var(--accent-dim);
+  border-color: var(--border-bright);
+  color: var(--accent-bright);
+}
+
+/* RESPONSIVE */
+@media (max-height: 720px) {
+  .slide { padding: clamp(24px, 4vh, 48px) clamp(32px, 6vw, 80px); }
+  .slide__display { font-size: clamp(40px, 7.5vw, 80px); }
+}
+@media (max-width: 900px) {
+  .slide__split { grid-template-columns: 1fr; gap: clamp(20px, 3vh, 32px); }
+  .slide__number { font-size: clamp(80px, 22vw, 200px); }
+}
+@media (max-height: 560px) {
+  .deck-dots { display: none; }
+  .meta { display: none; }
+}
+</style>
+</head>
+<body>
+<button class="theme-toggle" id="themeToggle" title="Toggle theme" aria-label="Toggle light/dark theme"></button>
+
+<div class="deck">
+
+  <!-- SLIDE 1 — TITLE + RECAP -->
+  <section class="slide slide--title">
+    <span class="slide__number">01</span>
+    <div class="slide__content">
+      <p class="slide__kicker reveal">Topic Sharing · #02 · tiếp nối session 01</p>
+      <h1 class="slide__display reveal"><em>Skill</em> & <em>Subagent</em><br>chuẩn hoá prompt và mở rộng năng lực agent</h1>
+      <p class="slide__subtitle reveal">~18 phút · 11 slides · intro nhanh → demo dồn dập → recap cuối</p>
+    </div>
+    <div class="meta">
+      <span>recap session 01</span>
+      <span class="meta__rule"></span>
+      <span>harness · prompt format · skill</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2 — RECAP -->
+  <section class="slide">
+    <span class="slide__number">02</span>
+    <div class="slide__content">
+      <p class="slide__label reveal">recap session 01 · 30s</p>
+      <h2 class="slide__heading reveal">Agentic coding harness — mỗi tool một <em>format prompt</em> riêng</h2>
+      <ul class="slide__bullets">
+        <li class="reveal"><strong>Claude Code, Copilot, Codex, Antigravity…</strong> — mỗi harness có cú pháp / cấu trúc file prompt riêng</li>
+        <li class="reveal"><code>commands/*.md</code> · <code>*.prompt.md</code> · <code>workflows/*.md</code> · <code>.codex/prompts/*.md</code></li>
+        <li class="reveal">Hôm nay: <strong>Skill</strong> — template đã được <strong>hầu hết provider chấp nhận</strong> + <strong>Subagent</strong></li>
+        <li class="reveal">Plan: nhắc khái niệm nhanh → <strong>xem demo</strong> → recap cuối</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SLIDE 3 — SKILL INTRO -->
+  <section class="slide">
+    <span class="slide__number">03</span>
+    <div class="slide__content">
+      <p class="slide__label reveal">skill · anatomy + 3 triggers</p>
+      <h2 class="slide__heading reveal"><em>Skill</em> = Chuẩn hoá prompt + script + auto-discovery</h2>
+
+      <div class="slide__split slide__split--narrow" style="margin-top: clamp(8px, 1.5vh, 16px);">
+        <div>
+          <ul class="slide__bullets">
+            <li class="reveal"><strong>Phiên bản chuẩn hoá</strong> của <code>commands/*.md</code>, <code>workflows/*.md</code>… → 1 lần viết, nhiều agent dùng</li>
+            <li class="reveal">Cấu trúc: <code>SKILL.md</code> (frontmatter + prompt) + optional <code>scripts/</code></li>
+            <li class="reveal"><strong>Description</strong> load vào context khi start session → agent biết khi nào dùng</li>
+            <li class="reveal"><strong>3 cách trigger:</strong> Manual <code>/slash</code> · Auto (semantic) · Via Subagent</li>
+          </ul>
+        </div>
+        <div class="card card--accent reveal">
+          <p class="card__label">script = cánh cửa custom vô hạn</p>
+          <ul class="slide__bullets" style="margin-top: 8px;">
+            <li><strong>Tiết kiệm token</strong> — giới hạn file phải đọc</li>
+            <li><strong>Connect API chưa có MCP</strong> — bắc cầu service nội bộ</li>
+            <li><strong>Đóng gói pattern phức tạp</strong> — vd template IT test case</li>
+            <li><strong>Automation deterministic</strong> — boilerplate, validate schema</li>
+            <li><strong>Tận dụng tool ngoài</strong> — gọi Gemini/local model</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal" style="margin-top: clamp(12px, 2vh, 20px); display: flex; align-items: center; gap: clamp(14px, 2vw, 24px); flex-wrap: wrap;">
+        <div style="display: flex; align-items: baseline; gap: 8px;">
+          <span style="font-family: var(--font-serif); font-size: clamp(28px, 4vw, 44px); font-style: italic; color: var(--text-dim); line-height: 1; font-weight: 400;">80–90%</span>
+          <span class="slide__subtitle" style="margin: 0;">skill chỉ là <strong style="color: var(--text);">prompt</strong></span>
+        </div>
+        <span style="color: var(--accent); font-family: var(--font-mono); opacity: 0.5;">·</span>
+        <div style="display: flex; align-items: baseline; gap: 8px;">
+          <span style="font-family: var(--font-serif); font-size: clamp(28px, 4vw, 44px); font-style: italic; color: var(--accent); line-height: 1; font-weight: 400;">~10%</span>
+          <span class="slide__subtitle" style="margin: 0;">dùng <strong style="color: var(--accent);">script</strong> → đáng để cân nhắc cho <strong style="color: var(--text);">output quality + token</strong></span>
+        </div>
+      </div>
+      <p class="slide__subtitle reveal" style="margin-top: clamp(8px, 1.2vh, 14px); font-style: italic; opacity: 0.75;">Prompt là não, script là tay — kết hợp mới thành agent thực thụ.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 4 — DEMO TOKEN -->
+  <section class="slide">
+    <span class="slide__number">04</span>
+    <div class="slide__content">
+      <p class="slide__label reveal">demo · script · thông tin nhanh + chính xác + tiết kiệm token</p>
+      <h2 class="slide__heading reveal">Cùng task — <em>có / không script</em> · số liệu thật</h2>
+
+      <div style="margin-top: clamp(8px, 1.5vh, 16px); display: flex; flex-direction: column; gap: clamp(10px, 1.5vh, 16px);">
+
+        <!-- DEMO 1 -->
+        <div class="demo-card reveal">
+          <div class="demo-card__file">assets/videos/04-demo-status-task-with-skill-and-without-skill-in-vscode.mkv</div>
+          <ul class="demo-card__cues" style="margin-bottom: clamp(8px, 1.2vh, 12px);">
+            <li><span class="cue-time">2:30 → 3:17</span><span><strong>Không skill:</strong> agent phải đọc nhiều file → output thô, không recommend</span></li>
+            <li><span class="cue-time">3:25 → 4:09</span><span><strong>Có skill + script:</strong> script lọc thông tin → output đẹp + có recommend bước tiếp</span></li>
+          </ul>
+          <div class="compare-bar">
+            <div class="compare-bar__side compare-bar__side--bad">
+              <div class="compare-bar__label">không skill</div>
+              <div class="compare-bar__val">48.9k</div>
+              <div class="compare-bar__sub">tokens · output thô</div>
+            </div>
+            <div class="compare-bar__arrow">→</div>
+            <div class="compare-bar__side compare-bar__side--good">
+              <div class="compare-bar__label">có skill + script</div>
+              <div class="compare-bar__val">42k</div>
+              <div class="compare-bar__sub">tokens · đẹp + recommend</div>
+            </div>
+            <div class="compare-bar__delta">−6.9k tokens · <strong>nhiều info hơn</strong></div>
+          </div>
+        </div>
+
+        <!-- DEMO 2 -->
+        <div class="demo-card reveal">
+          <div class="demo-card__file">assets/videos/04-demo-auto-create-spec-by-semantic-without-slash-command.mkv</div>
+          <ul class="demo-card__cues" style="margin-bottom: clamp(8px, 1.2vh, 12px);">
+            <li><span class="cue-time">0:13</span><span><strong>Có skill:</strong> script auto load đúng description task</span></li>
+            <li><span class="cue-time">0:22 → 0:27</span><span><strong>Không skill:</strong> agent đọc folder structure → suy luận trạng thái → tốn nhiều token</span></li>
+          </ul>
+          <div class="compare-bar">
+            <div class="compare-bar__side compare-bar__side--bad">
+              <div class="compare-bar__label">không skill</div>
+              <div class="compare-bar__val">17k</div>
+              <div class="compare-bar__sub">tokens · suy luận thô</div>
+            </div>
+            <div class="compare-bar__arrow">→</div>
+            <div class="compare-bar__side compare-bar__side--good">
+              <div class="compare-bar__label">có skill</div>
+              <div class="compare-bar__val">11k</div>
+              <div class="compare-bar__sub">tokens · đúng từ script</div>
+            </div>
+            <div class="compare-bar__delta">−6k tokens · <strong>−35%</strong></div>
+          </div>
+        </div>
+
+        <!-- TAKE-AWAY FOOTER -->
+        <div class="card card--accent reveal" style="margin-top: clamp(2px, 0.5vh, 6px);">
+          <p class="card__label">take-away tại chỗ</p>
+          <p class="card__body" style="margin: 0;">Script giúp output <strong>đồng nhất + chất lượng cao hơn</strong> so với prompt thuần — vì logic đi theo code deterministic chứ không phụ thuộc agent suy luận. Cùng input → cùng output, format chuẩn, có recommend bước tiếp. Token saving là <em>hệ quả</em>, không phải mục tiêu.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5 — AUTO TRIGGER -->
+  <section class="slide">
+    <span class="slide__number">05</span>
+    <div class="slide__content">
+      <p class="slide__label reveal">demo · auto-trigger qua semantic</p>
+      <h2 class="slide__heading reveal">Không gọi tên skill — <em>agent tự chọn</em></h2>
+
+      <div class="slide__split" style="margin-top: clamp(8px, 1.5vh, 16px);">
+        <div>
+          <div class="demo-card reveal" style="margin-bottom: clamp(10px, 1.5vh, 16px);">
+            <div class="demo-card__file">assets/videos/05-demo-skill-auto-trigger-invscode.mkv</div>
+            <ul class="demo-card__cues">
+              <li><span class="cue-time">auto</span><span>Agent tự load skill phù hợp với task</span></li>
+            </ul>
+          </div>
+          <div class="demo-card reveal">
+            <div class="demo-card__file">assets/videos/05-demo-auto-research-efcore-lts-version.mkv</div>
+            <ul class="demo-card__cues">
+              <li><span class="cue-time">match</span><span>User không nhắc tên skill / không gọi <code>context7</code> — agent vẫn match qua description</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="reveal">
+          <div class="card card--elevated">
+            <p class="card__label">contract</p>
+            <h3 class="card__title">Description = cầu nối <em>user intent</em> ↔ <em>skill</em></h3>
+            <p class="card__body">Khác <code>/commands</code> cũ phải gõ đúng tên — với skill, <strong>viết description tốt là đủ</strong>.</p>
+            <div class="pill-row">
+              <span class="pill">user intent</span>
+              <span class="pill">→</span>
+              <span class="pill pill--accent">semantic match</span>
+              <span class="pill">→</span>
+              <span class="pill">skill load</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6 — SCRIPT CASE STUDIES -->
+  <section class="slide">
+    <span class="slide__number">06</span>
+    <div class="slide__content">
+      <p class="slide__label reveal">bài học · script xoay quanh prompt · case study từ team</p>
+      <h2 class="slide__heading reveal">Script <em>mở khoá</em> điều prompt thuần không làm được</h2>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: clamp(10px, 1.6vw, 18px); margin-top: clamp(8px, 1.5vh, 16px);">
+        <div class="card reveal">
+          <p class="card__label"><code>backlog-format-text</code> · ERC</p>
+          <h3 class="card__title" style="font-size: clamp(16px, 2vw, 22px);">Markdown → Backlog wiki</h3>
+          <p class="card__body" style="margin: 0;">Script <code>md2backlog.py</code> transform deterministic — headers, bold, table, code block. <strong>Prompt làm được</strong> nhưng tốn token + sai vặt; <strong>script làm 1 phát đúng</strong>.</p>
+        </div>
+        <div class="card reveal">
+          <p class="card__label"><code>backlog-project-management</code> · ERC</p>
+          <h3 class="card__title" style="font-size: clamp(16px, 2vw, 22px);">Bắc cầu Backlog API · không cần MCP</h3>
+          <p class="card__body" style="margin: 0;">Python clients gọi Backlog REST trực tiếp — <code>task_viewer</code>, <code>pr_viewer</code>, <code>issue_viewer</code>… <strong>Zero context overhead</strong>, không cần server MCP riêng.</p>
+        </div>
+        <div class="card reveal">
+          <p class="card__label"><code>document-skills</code> · Anthropic</p>
+          <h3 class="card__title" style="font-size: clamp(16px, 2vw, 22px);">docx · pdf · pptx · xlsx</h3>
+          <p class="card__body" style="margin: 0;">Mỗi format = 1 skill có script đọc/ghi <strong>binary office format</strong> — vùng prompt thuần không chạm tới được. Đây là <strong>capability extension</strong> đúng nghĩa.</p>
+        </div>
+        <div class="card card--accent reveal">
+          <p class="card__label">TESTCASE GENERATOR · a Lâm</p>
+          <h3 class="card__title" style="font-size: clamp(16px, 2vw, 22px);">Google Workspace → skill format</h3>
+          <p class="card__body" style="margin: 0;">Template hiện có trên Workspace → đóng gói thành skill (prompt + script). <strong>Knowledge implicit → explicit</strong>, AE share + agent reuse luôn được.</p>
+        </div>
+      </div>
+
+      <div class="reveal" style="margin-top: clamp(10px, 1.5vh, 16px); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: clamp(10px, 1.4vh, 14px) clamp(14px, 1.6vw, 20px); border: 1px dashed var(--border-bright); border-radius: 10px; background: var(--surface);">
+        <span class="pill pill--accent">pattern · shared script</span>
+        <span style="font-size: clamp(13px, 1.5vw, 16px); color: var(--text-dim); line-height: 1.5;"><code>pav-load-project-context</code> · PAV — gọi shared script <code>detect-config.ts</code> parse <code>.specify.json</code>, trả <code>PROJECT_CONTEXT</code> cho <strong>9+ pav skill khác</strong> dùng. <em>Script là thư viện chung — skill là wrapper mỏng.</em></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7 — SUBAGENT INTRO -->
+  <section class="slide">
+    <span class="slide__number">07</span>
+    <div class="slide__content">
+      <p class="slide__label reveal">subagent · spawn isolated context</p>
+      <h2 class="slide__heading reveal"><em>Subagent</em> — process độc lập, context riêng, trả summary</h2>
+
+      <div class="slide__split slide__split--narrow" style="margin-top: clamp(8px, 1.5vh, 16px);">
+        <div>
+          <ul class="slide__bullets">
+            <li class="reveal">Main agent <strong>spawn subagent</strong> = process độc lập, <strong>context riêng</strong></li>
+            <li class="reveal">Trả về <strong>summary</strong> → main agent <strong>không bị bloat</strong></li>
+            <li class="reveal">Dùng khi: research song song · validate / red-team · đọc structure lớn</li>
+            <li class="reveal"><strong>Skill có thể spawn subagent</strong> → combo</li>
+            <li class="reveal"><strong>Hiện trạng:</strong> mỗi harness 1 kiểu, chưa có chuẩn chung — sẽ thay đổi sớm</li>
+          </ul>
+        </div>
+        <div class="reveal">
+          <div class="flow" style="flex-direction: column; align-items: stretch;">
+            <div class="flow__node flow__node--main">
+              <div class="flow__node-label">main agent</div>
+              <div class="flow__node-title">200k context</div>
+            </div>
+            <div class="flow__arrow" style="text-align: center; padding: 6px 0;">↓ spawn ↓</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+              <div class="flow__node"><div class="flow__node-label">sub 01</div><div class="flow__node-title" style="font-size: clamp(14px, 1.6vw, 18px);">50k ctx</div></div>
+              <div class="flow__node"><div class="flow__node-label">sub 02</div><div class="flow__node-title" style="font-size: clamp(14px, 1.6vw, 18px);">50k ctx</div></div>
+              <div class="flow__node"><div class="flow__node-label">sub 03</div><div class="flow__node-title" style="font-size: clamp(14px, 1.6vw, 18px);">50k ctx</div></div>
+            </div>
+            <div class="flow__arrow" style="text-align: center; padding: 6px 0;">↑ summary ↑</div>
+            <div class="flow__node flow__node--main" style="background: var(--surface-elevated);">
+              <div class="flow__node-label">main agent</div>
+              <div class="flow__node-title">tổng hợp · ra quyết định</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8 — RED-TEAM SWARM -->
+  <section class="slide">
+    <span class="slide__number">08</span>
+    <div class="slide__content">
+      <p class="slide__label reveal">demo · swarm subagent red-team plan</p>
+      <h2 class="slide__heading reveal">3 subagent độc lập — <em>review plan</em> song song</h2>
+
+      <div class="slide__split" style="margin-top: clamp(8px, 1.5vh, 16px);">
+        <div>
+          <div class="demo-card reveal">
+            <div class="demo-card__file">assets/videos/08-demo-pav-plan-redteam-mrr-2093.mkv</div>
+            <ul class="demo-card__cues">
+              <li><span class="cue-time">0:40</span><span>Load context từ <strong>MCP Obsidian memory</strong> → check impact với feature cũ</span></li>
+              <li><span class="cue-time">3:00</span><span><strong>Swarm 3 subagent</strong> validate plan song song</span></li>
+              <li><span class="cue-time">9:35</span><span>Main agent <strong>confirm từng điểm</strong> từ kết quả red-team</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="reveal">
+          <div class="card card--accent">
+            <p class="card__label">take-away tại chỗ</p>
+            <ul class="slide__bullets" style="margin-top: 4px;">
+              <li>1 agent tạo plan → dễ miss edge case</li>
+              <li>3 subagent red-team → tăng <strong>coverage</strong></li>
+              <li>Main agent giữ quyền <strong>tổng hợp + chốt kết quả</strong> cuối cùng</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9 — RESEARCH SWARM + AUDIT -->
+  <section class="slide">
+    <span class="slide__number">09</span>
+    <div class="slide__content">
+      <p class="slide__label reveal">demo · swarm research + audit</p>
+      <h2 class="slide__heading reveal">Không có context → swarm <em>fetch</em> + <em>audit</em> chắc</h2>
+
+      <div class="slide__split" style="margin-top: clamp(8px, 1.5vh, 16px);">
+        <div>
+          <div class="demo-card reveal">
+            <div class="demo-card__file">assets/videos/09-demo-generate-plan-hard-mrr-2066.mkv</div>
+            <ul class="demo-card__cues">
+              <li><span class="cue-time">6:12</span><span>Skill yêu cầu <code>technical-context.md</code>, <code>source-code-structure.md</code> — chưa có → <strong>spawn 2 subagent</strong> research → trả summary (không overload main)</span></li>
+              <li><span class="cue-time">13:40</span><span>Plan tạo xong → <strong>audit lại</strong> → tốn token nhưng đảm bảo chính xác</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="reveal">
+          <div class="card" style="border-color: color-mix(in srgb, var(--border) 30%, var(--rose) 70%);">
+            <p class="card__label" style="color: var(--rose);">trade-off thực tế</p>
+            <ul class="slide__bullets" style="margin-top: 4px;">
+              <li>Audit + swarm = <strong>tốn token</strong> → 20$ sub có thể hết quota 1 phát</li>
+              <li>Tác giả chỉ dùng với <strong>model Trung Quốc</strong> (limit thoải mái, hallucination cao → cần audit bù)</li>
+              <li>Đừng lạm dụng — <strong>đo trước</strong> khi áp dụng workflow hàng ngày</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10 — GEMINI BRIDGE + PITFALL -->
+  <section class="slide">
+    <span class="slide__number">10</span>
+    <div class="slide__content">
+      <p class="slide__label reveal">demo · tip cuối · advanced</p>
+      <h2 class="slide__heading reveal">Skill bắc cầu <em>multi-provider</em> — Claude + Gemini + audit</h2>
+
+      <div class="slide__split" style="margin-top: clamp(8px, 1.5vh, 16px);">
+        <div>
+          <div class="demo-card reveal">
+            <div class="demo-card__file">assets/videos/10-demo-research-auto-trigger-skill-gemini.mkv</div>
+            <ul class="demo-card__cues">
+              <li><span class="cue-time">1:12</span><span>Skill config gọi <strong>Gemini CLI</strong> đi research → tiết kiệm token Claude</span></li>
+              <li><span class="cue-time">1:46</span><span><code>gemini-2.5-flash-preview</code> disabled → skill fail vì <strong>hardcode</strong> model name → Claude fallback sang <code>gemini-2.5-flash</code> → success</span></li>
+              <li><span class="cue-time">2:27</span><span>Claude <strong>audit lại</strong> kết quả Gemini → đảm bảo chính xác → giải pháp cho hallucination</span></li>
+              <li><span class="cue-time">end</span><span>Output report chi tiết</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="reveal">
+          <div class="flow" style="flex-direction: column; align-items: stretch; gap: 6px; margin-top: 0;">
+            <div class="flow__node flow__node--main"><div class="flow__node-label">main</div><div class="flow__node-title">Claude (orchestrate)</div></div>
+            <div class="flow__arrow" style="text-align: center;">↓ delegate research ↓</div>
+            <div class="flow__node"><div class="flow__node-label">external</div><div class="flow__node-title">Gemini CLI</div></div>
+            <div class="flow__arrow" style="text-align: center;">↑ result ↑</div>
+            <div class="flow__node flow__node--main"><div class="flow__node-label">audit</div><div class="flow__node-title">Claude verify</div></div>
+          </div>
+          <div class="card card--accent" style="margin-top: clamp(10px, 1.5vh, 16px);">
+            <p class="card__label">bài học</p>
+            <ul class="slide__bullets" style="margin-top: 4px;">
+              <li>Audit pass = <strong>đổi token lấy độ tin cậy</strong></li>
+              <li><strong>Pitfall:</strong> hardcode magic value → luôn <strong>config-driven</strong></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11 — RECAP -->
+  <section class="slide">
+    <span class="slide__number">11</span>
+    <div class="slide__content">
+      <p class="slide__label reveal">tổng kết · 3 takeaway · limitations · Q&amp;A</p>
+      <h2 class="slide__heading reveal"><em>Skill + Subagent</em> = main agent gọn, kết quả chất lượng cao</h2>
+
+      <div class="slide__split slide__split--narrow" style="margin-top: clamp(8px, 1.5vh, 16px);">
+        <div>
+          <ol class="takeaway">
+            <li class="reveal">
+              <div class="takeaway__text"><strong>Skill</strong> = standardize prompt + scripts → đổi provider dễ, agent auto-discover. <strong>Script mở cánh cửa làm được nhiều hơn prompt</strong> — output đồng nhất + chất lượng cao hơn</div>
+            </li>
+            <li class="reveal">
+              <div class="takeaway__text"><strong>Subagent</strong> = bounded context cho task chuyên biệt → research / validate / audit song song</div>
+            </li>
+            <li class="reveal">
+              <div class="takeaway__text"><strong>Combo Skill + Subagent</strong> → main agent gọn, kết quả chất lượng cao</div>
+            </li>
+          </ol>
+        </div>
+        <div class="reveal">
+          <div class="card" style="border-color: color-mix(in srgb, var(--border) 30%, var(--rose) 70%);">
+            <p class="card__label" style="color: var(--rose);">limitations cần biết</p>
+            <ul class="slide__bullets" style="margin-top: 4px;">
+              <li>Subagent <strong>chưa có chuẩn chung</strong> giữa các harness</li>
+              <li>Audit pattern <strong>tốn token</strong> → cân nhắc subscription</li>
+              <li>Skill <strong>hardcode</strong> → fragile → luôn config-driven</li>
+            </ul>
+          </div>
+          <div class="card card--accent" style="margin-top: clamp(10px, 1.5vh, 16px);">
+            <p class="card__label">mở rộng · share session sau</p>
+            <p class="card__body" style="margin: 0;"><code>/memory</code> · <code>hooks</code> · <code>MCP</code> — các nhánh khác của cùng câu chuyện <strong>bounded-context</strong>.</p>
+          </div>
+          <p class="slide__subtitle reveal" style="margin-top: clamp(14px, 2vh, 20px); text-align: center; font-style: italic; color: var(--accent);">Q &amp; A</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12 — FINAL RECAP: SKILL vs SUBAGENT -->
+  <section class="slide">
+    <span class="slide__number">12</span>
+    <div class="slide__content">
+      <p class="slide__label reveal">recap cuối · skill vs subagent</p>
+      <h2 class="slide__heading reveal">Hai khái niệm cốt lõi — <em>cách dùng kết hợp</em></h2>
+
+      <div class="slide__split" style="margin-top: clamp(8px, 1.5vh, 16px);">
+        <div class="reveal">
+          <div class="card card--elevated" style="height: 100%;">
+            <p class="card__label" style="color: var(--accent);">skill</p>
+            <h3 class="card__title">Chuẩn hoá prompt · script · auto-discovery</h3>
+            <ul class="slide__bullets" style="margin-top: 4px;">
+              <li><strong>Là gì:</strong> template prompt được <strong>hầu hết provider chấp nhận</strong></li>
+              <li><strong>Cấu trúc:</strong> <code>SKILL.md</code> + optional <code>scripts/</code></li>
+              <li><strong>3 trigger:</strong> Manual <code>/slash</code> · Auto (semantic) · Via Subagent</li>
+              <li><strong>Script:</strong> mở cánh cửa <strong>làm được nhiều hơn prompt</strong> — connect API chưa có MCP · automation deterministic · đóng gói pattern · tận dụng tool ngoài. <em>Output đồng nhất + chất lượng cao hơn prompt thuần.</em></li>
+              <li><strong>Lưu ý:</strong> đúng path/filename → auto-trigger được</li>
+            </ul>
+          </div>
+        </div>
+        <div class="reveal">
+          <div class="card card--elevated" style="height: 100%;">
+            <p class="card__label" style="color: var(--teal);">subagent</p>
+            <h3 class="card__title">Spawn isolated context cho task chuyên biệt</h3>
+            <ul class="slide__bullets" style="margin-top: 4px;">
+              <li><strong>Là gì:</strong> process độc lập, <strong>context riêng</strong>, trả summary</li>
+              <li><strong>Lợi:</strong> main agent <strong>không bị bloat</strong></li>
+              <li><strong>Dùng khi:</strong> research song song · red-team · audit · đọc structure lớn</li>
+              <li><strong>Combo:</strong> Skill có thể spawn Subagent</li>
+              <li><strong>Hiện trạng:</strong> mỗi harness 1 kiểu — chuẩn chung sẽ đến sớm</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal" style="margin-top: clamp(14px, 2.2vh, 22px);">
+        <div class="flow" style="margin-top: 0;">
+          <div class="flow__node"><div class="flow__node-label">skill</div><div class="flow__node-title">prompt + script chuẩn hoá</div></div>
+          <span class="flow__arrow">+</span>
+          <div class="flow__node"><div class="flow__node-label">subagent</div><div class="flow__node-title">bounded context</div></div>
+          <span class="flow__arrow">=</span>
+          <div class="flow__node flow__node--main"><div class="flow__node-label">workflow</div><div class="flow__node-title">main agent gọn · output chất lượng</div></div>
+        </div>
+      </div>
+
+      <p class="slide__subtitle reveal" style="margin-top: clamp(14px, 2vh, 20px); text-align: center; font-style: italic;">Nối các skill lại thành workflow — thay vì chỉ prompt rời rạc.</p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function() {
+  var toggle = document.getElementById('themeToggle');
+  var saved = localStorage.getItem('theme');
+  var initial = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', initial);
+  toggle.textContent = initial === 'dark' ? '☀' : '☾';
+  toggle.addEventListener('click', function() {
+    var current = document.documentElement.getAttribute('data-theme') || 'dark';
+    var next = current === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    toggle.textContent = next === 'dark' ? '☀' : '☾';
+  });
+})();
+
+class SlideEngine {
+  constructor() {
+    this.deck = document.querySelector('.deck');
+    this.slides = [].slice.call(document.querySelectorAll('.slide'));
+    this.current = 0;
+    this.total = this.slides.length;
+    this.buildChrome();
+    this.bindEvents();
+    this.observe();
+    this.update();
+  }
+  buildChrome() {
+    var bar = document.createElement('div');
+    bar.className = 'deck-progress';
+    document.body.appendChild(bar);
+    this.bar = bar;
+
+    var dots = document.createElement('div');
+    dots.className = 'deck-dots';
+    var self = this;
+    this.slides.forEach(function(_, i) {
+      var d = document.createElement('button');
+      d.className = 'deck-dot';
+      d.title = 'Slide ' + (i + 1);
+      d.textContent = String(i + 1).padStart(2, '0');
+      d.onclick = function() { self.goTo(i); };
+      dots.appendChild(d);
+    });
+    document.body.appendChild(dots);
+    this.dots = [].slice.call(dots.children);
+
+    var ctr = document.createElement('div');
+    ctr.className = 'deck-counter';
+    document.body.appendChild(ctr);
+    this.counter = ctr;
+
+    var hints = document.createElement('div');
+    hints.className = 'deck-hints';
+    hints.textContent = '← → ↑ ↓ · space · scroll';
+    document.body.appendChild(hints);
+    this.hints = hints;
+    this.hintTimer = setTimeout(function() { hints.classList.add('faded'); }, 4000);
+  }
+  bindEvents() {
+    var self = this;
+    document.addEventListener('keydown', function(e) {
+      if (e.target.closest('input, textarea, [contenteditable]')) return;
+      if (['ArrowDown', 'ArrowRight', ' ', 'PageDown'].indexOf(e.key) !== -1) {
+        e.preventDefault(); self.next();
+      } else if (['ArrowUp', 'ArrowLeft', 'PageUp'].indexOf(e.key) !== -1) {
+        e.preventDefault(); self.prev();
+      } else if (e.key === 'Home') {
+        e.preventDefault(); self.goTo(0);
+      } else if (e.key === 'End') {
+        e.preventDefault(); self.goTo(self.total - 1);
+      }
+      self.fadeHints();
+    });
+    var touchY;
+    this.deck.addEventListener('touchstart', function(e) { touchY = e.touches[0].clientY; }, { passive: true });
+    this.deck.addEventListener('touchend', function(e) {
+      var dy = touchY - e.changedTouches[0].clientY;
+      if (Math.abs(dy) > 50) { dy > 0 ? self.next() : self.prev(); }
+    });
+  }
+  observe() {
+    var self = this;
+    var obs = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          self.current = self.slides.indexOf(entry.target);
+          self.update();
+        }
+      });
+    }, { threshold: 0.5 });
+    this.slides.forEach(function(s) { obs.observe(s); });
+  }
+  goTo(i) {
+    this.slides[Math.max(0, Math.min(i, this.total - 1))].scrollIntoView({ behavior: 'smooth' });
+  }
+  next() { if (this.current < this.total - 1) this.goTo(this.current + 1); }
+  prev() { if (this.current > 0) this.goTo(this.current - 1); }
+  update() {
+    this.bar.style.width = ((this.current + 1) / this.total * 100) + '%';
+    var self = this;
+    this.dots.forEach(function(d, i) { d.classList.toggle('active', i === self.current); });
+    this.counter.textContent = String(this.current + 1).padStart(2, '0') + ' / ' + String(this.total).padStart(2, '0');
+  }
+  fadeHints() {
+    clearTimeout(this.hintTimer);
+    this.hints.classList.add('faded');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  new SlideEngine();
+});
+</script>
+</body>
+</html>
